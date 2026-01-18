@@ -1,34 +1,82 @@
 # backend/app/services/n8n_client.py
 import httpx
 import os
+from uuid import uuid4
 from fastapi import HTTPException
 
-N8N_HOST = os.getenv("N8N_HOST", "http://n8n:5678")
-N8N_API_KEY = os.getenv("N8N_API_KEY", "") # If using API key, else Basic Auth
+N8N_HOST = os.getenv("N8N_HOST", "http://host.docker.internal:5678")
+N8N_API_KEY = os.getenv("N8N_API_KEY", "")
 N8N_BASIC_AUTH_USER = os.getenv("N8N_USER", "admin")
 N8N_BASIC_AUTH_PASS = os.getenv("N8N_PASSWORD", "password")
 
 class N8nClient:
     def __init__(self):
         self.base_url = N8N_HOST
+        self.api_key = N8N_API_KEY
         self.auth = (N8N_BASIC_AUTH_USER, N8N_BASIC_AUTH_PASS)
     
+    def _get_headers(self):
+        headers = {}
+        if self.api_key:
+            headers["X-N8N-API-KEY"] = self.api_key
+        return headers
+
+    def _get_auth(self):
+        if self.api_key:
+            return None
+        return self.auth
+
     async def create_workflow(self, workflow_json: dict):
         """
         Creates a new workflow in n8n from a template JSON.
+        Sanitizes input to remove extra fields that n8n API rejects.
         """
+        # Sanitize nodes
+        clean_nodes = []
+        for node in workflow_json.get("nodes", []):
+            # Ensure ID is a string, generate if missing
+            node_id = node.get("id")
+            if not node_id:
+                node_id = uuid4().hex
+            
+            clean_node = {
+                "id": str(node_id),
+                "name": str(node.get("name", "Node")),
+                "type": node.get("type"),
+                "typeVersion": node.get("typeVersion"),
+                "position": node.get("position", [0, 0]),
+                "parameters": node.get("parameters", {})
+            }
+            # Only add credentials if they exist
+            if "credentials" in node:
+                clean_node["credentials"] = node["credentials"]
+            
+            clean_nodes.append(clean_node)
+
+        # Construct a clean payload
+        payload = {
+            "name": workflow_json.get("name", "Untitled Workflow"),
+            "nodes": clean_nodes,
+            "connections": workflow_json.get("connections", {}),
+            "settings": workflow_json.get("settings", {})
+        }
+
         async with httpx.AsyncClient() as client:
             try:
                 response = await client.post(
                     f"{self.base_url}/api/v1/workflows",
-                    json=workflow_json,
-                    auth=self.auth
+                    json=payload,
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
                 )
                 response.raise_for_status()
                 return response.json()
             except httpx.HTTPError as e:
-                # Log error here
-                raise HTTPException(status_code=500, detail=f"n8n interaction failed: {str(e)}")
+                error_detail = "Unknown error"
+                if hasattr(e, 'response') and e.response is not None:
+                     error_detail = e.response.text
+                print(f"n8n logic error: {error_detail}")
+                raise HTTPException(status_code=500, detail=f"n8n interaction failed: {str(e)} | Details: {error_detail}")
 
     async def activate_workflow(self, workflow_id: str):
         """
@@ -38,7 +86,8 @@ class N8nClient:
             try:
                 response = await client.post(
                     f"{self.base_url}/api/v1/workflows/{workflow_id}/activate",
-                    auth=self.auth
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
                 )
                 response.raise_for_status()
                 return True
@@ -60,11 +109,79 @@ class N8nClient:
                 response = await client.post(
                     f"{self.base_url}/api/v1/credentials",
                     json=payload,
-                    auth=self.auth
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
                 )
                 response.raise_for_status()
                 return response.json() # Returns dict with "id"
             except httpx.HTTPError as e:
                 raise HTTPException(status_code=500, detail=f"n8n credential creation failed: {str(e)}")
+
+    async def get_workflow(self, workflow_id: str):
+        """
+        Fetch a specific workflow from n8n by ID.
+        """
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    f"{self.base_url}/api/v1/workflows/{workflow_id}",
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
+                )
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPError as e:
+                raise HTTPException(status_code=500, detail=f"Failed to fetch workflow: {str(e)}")
+
+    async def list_workflows(self):
+        """
+        List all workflows in n8n instance.
+        """
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    f"{self.base_url}/api/v1/workflows",
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
+                )
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPError as e:
+                raise HTTPException(status_code=500, detail=f"Failed to list workflows: {str(e)}")
+
+    async def execute_workflow(self, workflow_id: str, data: dict = None):
+        """
+        Manually trigger workflow execution with provided data.
+        Uses the /run endpoint which triggers the workflow.
+        Returns execution ID.
+        """
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            try:
+                # n8n API uses GET on /run endpoint to trigger execution
+                response = await client.get(
+                    f"{self.base_url}/api/v1/workflows/{workflow_id}/run",
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
+                )
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPError as e:
+                raise HTTPException(status_code=500, detail=f"Workflow execution failed: {str(e)}")
+
+    async def get_execution_result(self, execution_id: str):
+        """
+        Get execution status and results.
+        """
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(
+                    f"{self.base_url}/api/v1/executions/{execution_id}",
+                    auth=self._get_auth(),
+                    headers=self._get_headers()
+                )
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPError as e:
+                raise HTTPException(status_code=500, detail=f"Failed to get execution: {str(e)}")
 
 n8n_client = N8nClient()

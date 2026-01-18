@@ -19,6 +19,7 @@ class User(Base):
     hashed_password = Column(String)
     credits_balance = Column(Integer, default=0)
     is_active = Column(Boolean, default=True)
+    is_admin = Column(Boolean, default=False)
 
     executions = relationship("Execution", back_populates="user")
     # workflows = relationship("WorkflowInstance", back_populates="owner")
@@ -87,6 +88,28 @@ class UserCredential(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="credentials")
+
+class WorkflowTemplate(Base):
+    """
+    Stores workflow templates that can be activated by users.
+    Admin uploads n8n JSON, configures inputs, and activates for marketplace.
+    """
+    __tablename__ = "workflow_templates"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String, nullable=False)
+    description = Column(String)
+    category = Column(String)
+    n8n_workflow_id = Column(String, nullable=True)  # ID in our n8n instance after creation
+    workflow_json = Column(String)  # Stored JSON from upload
+    is_free = Column(Boolean, default=False)
+    credits_per_run = Column(Integer, default=0)
+    input_schema = Column(String)  # JSON schema for user inputs
+    is_active = Column(Boolean, default=False)
+    created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    creator = relationship("User")
 
 
 # Late binding of relationships to avoid circular dependency / definition order issues

@@ -70,4 +70,9 @@ def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Sessio
 
 @router.get("/me")
 def read_users_me(current_user: Annotated[User, Depends(get_current_user)]):
-    return {"email": current_user.email, "id": str(current_user.id), "credits": current_user.credits_balance}
+    return {
+        "email": current_user.email, 
+        "id": str(current_user.id), 
+        "credits": current_user.credits_balance,
+        "is_admin": current_user.is_admin
+    }

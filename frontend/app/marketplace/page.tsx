@@ -1,34 +1,30 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 
-const TEMPLATES = [
-    {
-        id: 'tmpl_1',
-        title: 'Instagram Lead Auto-Responder',
-        desc: 'Instantly reply to Instagram DMs using Gemini AI logic.',
-        category: 'Marketing',
-        cost: 2
-    },
-    {
-        id: 'tmpl_2',
-        title: 'YouTube to Blog Post',
-        desc: 'Convert any uploaded YouTube video into a SEO-optimized blog post.',
-        category: 'Content',
-        cost: 5
-    },
-    {
-        id: 'tmpl_3',
-        title: 'Stripe Refund Alert',
-        desc: 'Get a Slack notification whenever a refund over $50 is processed.',
-        category: 'Finance',
-        cost: 1
-    }
-];
-
 export default function Marketplace() {
     const router = useRouter();
+    const [templates, setTemplates] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchTemplates = async () => {
+            try {
+                const res = await fetch('http://localhost:8000/templates');
+                if (!res.ok) throw new Error('Failed to fetch templates');
+                const data = await res.json();
+                setTemplates(data);
+            } catch (err) {
+                console.error('Marketplace error:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchTemplates();
+    }, []);
 
     return (
         <div className="min-h-screen bg-slate-950 p-8 text-slate-100">
@@ -38,23 +34,34 @@ export default function Marketplace() {
                     <Button variant="outline" onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
                 </header>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {TEMPLATES.map(t => (
-                        <div key={t.id} className="group bg-slate-900/50 border border-slate-800 rounded-xl p-6 hover:border-slate-600 transition-colors">
-                            <div className="flex justify-between items-start mb-4">
-                                <span className="text-xs font-bold bg-blue-900/30 text-blue-300 px-2 py-1 rounded uppercase tracking-wider">
-                                    {t.category}
-                                </span>
-                                <span className="text-sm font-medium text-slate-400 flex items-center">
-                                    🪙 {t.cost} Credits
-                                </span>
+                {loading ? (
+                    <div className="text-center py-20 text-slate-400">Loading templates...</div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {templates.map(t => (
+                            <div key={t.id} className="group bg-slate-900/50 border border-slate-800 rounded-xl p-6 hover:border-slate-600 transition-colors">
+                                <div className="flex justify-between items-start mb-4">
+                                    <span className="text-xs font-bold bg-blue-900/30 text-blue-300 px-2 py-1 rounded uppercase tracking-wider">
+                                        {t.category || 'Utility'}
+                                    </span>
+                                    <span className="text-sm font-medium text-slate-400 flex items-center">
+                                        🪙 {t.is_free ? 'Free' : `${t.credits_per_run} Credits`}
+                                    </span>
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-blue-400 transition-colors">{t.name}</h3>
+                                <p className="text-slate-400 mb-6 text-sm leading-relaxed">{t.description}</p>
+                                <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={() => router.push(`/marketplace/${t.id}`)}>
+                                    View Details & Activate
+                                </Button>
                             </div>
-                            <h3 className="text-xl font-bold mb-2 group-hover:text-blue-400 transition-colors">{t.title}</h3>
-                            <p className="text-slate-400 mb-6 text-sm leading-relaxed">{t.desc}</p>
-                            <Button className="w-full">Activate</Button>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                        {templates.length === 0 && (
+                            <div className="col-span-full text-center py-20 border-2 border-dashed border-slate-800 rounded-xl text-slate-500">
+                                No active automation templates available yet.
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

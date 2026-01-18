@@ -15,7 +15,10 @@
         "framer-motion": "^11.0.3",
         "lucide-react": "^0.320.0",
         "clsx": "^2.1.0",
-        "tailwind-merge": "^2.2.1"
+        "tailwind-merge": "^2.2.1",
+        "class-variance-authority": "^0.7.0",
+        "@radix-ui/react-label": "^2.0.2",
+        "@radix-ui/react-switch": "^1.0.3"
     },
     "devDependencies": {
         "typescript": "^5",

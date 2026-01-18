@@ -67,11 +67,16 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_HOST=postgres
-      - N8N_HOST=http://n8n:5678
+      - N8N_HOST=http://host.docker.internal:5678
       - N8N_USER=${N8N_USER}
       - N8N_PASSWORD=${N8N_PASSWORD}
+      - N8N_API_KEY=${N8N_API_KEY}
       - REDIS_URL=redis://redis:6379/0
       - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY}
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     depends_on:
@@ -91,13 +96,18 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_HOST=postgres
       - REDIS_URL=redis://redis:6379/0
-      - N8N_HOST=http://n8n:5678
+      - N8N_HOST=http://host.docker.internal:5678
       - N8N_USER=${N8N_USER}
       - N8N_PASSWORD=${N8N_PASSWORD}
+      - N8N_API_KEY=${N8N_API_KEY}
       - CREDENTIAL_ENCRYPTION_KEY=${CREDENTIAL_ENCRYPTION_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - backend
       - redis
+    volumes:
+      - ./backend:/app
     networks:
       - flowsaas-network
 
@@ -110,6 +120,9 @@ services:
       - "3000:3000"
     depends_on:
       - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     networks:
       - flowsaas-network
 

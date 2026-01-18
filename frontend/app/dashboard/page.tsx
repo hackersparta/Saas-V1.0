@@ -40,6 +40,15 @@ export default function Dashboard() {
                         <p className="text-slate-400">Welcome back, {user.email}</p>
                     </div>
                     <div className="flex items-center gap-4">
+                        {user.is_admin && (
+                            <Button
+                                variant="secondary"
+                                className="bg-blue-600/20 text-blue-400 border-blue-600/30 hover:bg-blue-600/30"
+                                onClick={() => router.push('/admin')}
+                            >
+                                🛡️ Admin Panel
+                            </Button>
+                        )}
                         <div className="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800">
                             <span className="text-sm text-slate-400">Credits:</span>
                             <span className="ml-2 font-bold text-blue-400">{user.credits}</span>

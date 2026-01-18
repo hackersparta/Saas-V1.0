@@ -1,14 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from .routers import auth, executions
+from .routers import auth, executions, admin, templates
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: Initialize database tables
     print("System Startup: Initializing services...")
     from .database import engine, Base
-    from .models import User, WorkflowInstance, RateLimit, Execution, CreditTransaction, UserCredential
+    from .models import User, WorkflowInstance, RateLimit, Execution, CreditTransaction, UserCredential, WorkflowTemplate
     print("Creating database tables...")
     Base.metadata.create_all(bind=engine)
     yield
@@ -29,6 +29,8 @@ app.add_middleware(
 # Include API routers
 app.include_router(auth.router)
 app.include_router(executions.router)
+app.include_router(admin.router)
+app.include_router(templates.router)
 
 @app.get("/")
 def read_root():

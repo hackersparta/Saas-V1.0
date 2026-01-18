@@ -1,5 +1,5 @@
 from pydantic import BaseModel, UUID4, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from enum import Enum
 
@@ -20,6 +20,7 @@ class User(UserBase):
     id: UUID4
     credits_balance: int
     is_active: bool
+    is_admin: bool = False
 
     class Config:
         from_attributes = True
@@ -48,3 +49,75 @@ class Execution(ExecutionBase):
 
     class Config:
         from_attributes = True
+
+# Workflow Template Schemas
+class WorkflowTemplateBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+
+class WorkflowTemplateUpload(BaseModel):
+    """Schema for uploading workflow JSON"""
+    workflow_json: str  # Raw n8n workflow JSON as string
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    is_free: bool = False
+    credits_per_run: int = 0
+    input_schema: Optional[str] = None  # JSON string
+
+class WorkflowTemplateUpdate(BaseModel):
+    """Schema for updating template configuration"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    is_free: Optional[bool] = None
+    credits_per_run: Optional[int] = None
+    input_schema: Optional[str] = None  # JSON string
+
+class WorkflowTemplateResponse(BaseModel):
+    id: UUID4
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    workflow_json: str
+    n8n_workflow_id: Optional[str] = None
+    is_free: bool
+    credits_per_run: int
+    input_schema: Optional[str] = None
+    is_active: bool
+    created_by: UUID4
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class WorkflowTemplatePublic(BaseModel):
+    """Public template info for marketplace (without workflow_json)"""
+    id: UUID4
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    is_free: bool
+    credits_per_run: int
+    input_schema: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+class WorkflowTestRequest(BaseModel):
+    """Request to test workflow execution"""
+    template_id: UUID4
+    test_data: Dict[str, Any]  # User inputs for testing
+
+class WorkflowTestResponse(BaseModel):
+    """Response from workflow test"""
+    success: bool
+    execution_id: Optional[str] = None
+    result: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+
+class WorkflowRunRequest(BaseModel):
+    """Request from a user to run an active template"""
+    inputs: Dict[str, Any]
