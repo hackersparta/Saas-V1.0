@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import Link from 'next/link';
 
 export default function TemplateDetail() {
     const router = useRouter();
@@ -88,134 +89,177 @@ export default function TemplateDetail() {
         }
     };
 
-    if (loading) return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">Loading automation details...</div>;
-    if (!template) return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">Template not found.</div>;
+    if (loading) return (
+        <div className="min-h-screen relative flex items-center justify-center">
+            <div className="space-bg" />
+            <div className="stars" />
+            <div className="flex flex-col items-center gap-6">
+                <div className="w-16 h-16 border-4 border-primary-500/20 border-t-primary-500 rounded-full animate-spin" />
+                <p className="text-primary-400 font-black tracking-[0.3em] uppercase text-xs">Analyzing Template</p>
+            </div>
+        </div>
+    );
+
+    if (!template) return (
+        <div className="min-h-screen relative flex items-center justify-center text-white">
+            <div className="space-bg" />
+            <div className="stars" />
+            <p className="text-xs font-black uppercase tracking-[0.5em] opacity-30">404: Template Disappeared in Warp</p>
+        </div>
+    );
 
     return (
-        <div className="min-h-screen bg-slate-950 p-8 text-slate-100">
-            <div className="max-w-4xl mx-auto">
-                <header className="flex justify-between items-center mb-10">
-                    <Button variant="ghost" onClick={() => router.push('/marketplace')} className="text-slate-400 hover:text-white">
-                        ← Back to Marketplace
-                    </Button>
+        <div className="min-h-screen relative text-white selection:bg-primary-500/30">
+            <div className="space-bg" />
+            <div className="stars" />
+
+            {/* Back Nav */}
+            <nav className="fixed top-0 left-0 right-0 h-20 bg-white/[0.02] backdrop-blur-3xl border-b border-white/5 flex items-center px-10 z-50">
+                <div className="max-w-7xl mx-auto w-full flex justify-between items-center">
+                    <button
+                        onClick={() => router.push('/marketplace')}
+                        className="text-xs font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors flex items-center gap-3"
+                    >
+                        &larr; Back to Hangar
+                    </button>
                     <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="border-blue-500/50 text-blue-400 py-1">
+                        <div className="px-3 py-1 bg-primary-500/10 border border-primary-500/20 rounded-full text-[10px] font-black text-primary-400 uppercase tracking-widest">
                             {template.category || 'Utility'}
-                        </Badge>
-                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                            {template.is_free ? 'FREE' : `${template.credits_per_run} CREDITS / RUN`}
-                        </Badge>
-                    </div>
-                </header>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                    {/* Info Card */}
-                    <div className="lg:col-span-2 space-y-8">
-                        <div>
-                            <h1 className="text-4xl font-bold tracking-tight mb-4">{template.name}</h1>
-                            <p className="text-lg text-slate-400 leading-relaxed">
-                                {template.description}
-                            </p>
                         </div>
+                    </div>
+                </div>
+            </nav>
 
-                        <div className="bg-slate-900/40 border border-slate-800/60 p-8 rounded-2xl shadow-xl backdrop-blur-sm">
-                            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                                <span className="w-1.5 h-6 bg-blue-500 rounded-full"></span>
-                                Setup & Run
-                            </h2>
+            <main className="pt-32 pb-32 p-10 lg:p-16">
+                <div className="max-w-6xl mx-auto">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
 
-                            {inputSchema.length > 0 ? (
-                                <div className="space-y-6">
-                                    {inputSchema.map((field: any) => (
-                                        <div key={field.id} className="space-y-2">
-                                            <Label className="text-slate-300 font-medium">{field.label}</Label>
-                                            <Input
-                                                type={field.type === 'password' ? 'password' : 'text'}
-                                                placeholder={`Enter your ${field.label.toLowerCase()}...`}
-                                                value={userInputs[field.label] || ''}
-                                                onChange={(e) => setUserInputs({ ...userInputs, [field.label]: e.target.value })}
-                                                className="bg-slate-950 border-slate-800 focus:border-blue-500/50 h-12"
-                                            />
-                                            {field.type === 'credential' && (
-                                                <p className="text-[10px] text-slate-500 italic">
-                                                    Paste the ID of your credential from settings.
-                                                </p>
-                                            )}
+                        {/* Left Column: Info & Config */}
+                        <div className="lg:col-span-7 space-y-12">
+                            <div>
+                                <h1 className="text-6xl font-black tracking-tighter mb-6 uppercase leading-none">{template.name}</h1>
+                                <p className="text-xl text-white/40 font-light leading-relaxed italic">
+                                    "{template.description}"
+                                </p>
+                            </div>
+
+                            <div className="glass-card p-10 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-8 text-4xl opacity-10">⚙️</div>
+                                <h2 className="text-2xl font-black tracking-tight mb-10 flex items-center gap-4">
+                                    FLIGHT CONFIGURATION
+                                    <div className="h-[2px] flex-1 bg-white/5" />
+                                </h2>
+
+                                {inputSchema.length > 0 ? (
+                                    <div className="space-y-8">
+                                        {inputSchema.map((field: any) => (
+                                            <div key={field.id} className="space-y-3">
+                                                <Label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">{field.label}</Label>
+                                                <Input
+                                                    type={field.type === 'password' ? 'password' : 'text'}
+                                                    placeholder={`Input ${field.label.toLowerCase()} parameter...`}
+                                                    value={userInputs[field.label] || ''}
+                                                    onChange={(e) => setUserInputs({ ...userInputs, [field.label]: e.target.value })}
+                                                    className="bg-white/5 border-white/10 h-14 px-6 focus:bg-white/10 focus:border-primary-500 transition-all outline-none"
+                                                />
+                                                {field.type === 'credential' && (
+                                                    <p className="text-[10px] text-primary-400/50 italic px-1">
+                                                        * Required encrypted credential link (check Vault for ID)
+                                                    </p>
+                                                )}
+                                            </div>
+                                        ))}
+
+                                        <div className="pt-6">
+                                            <button
+                                                className="btn-warp w-full py-5 text-lg font-black uppercase tracking-tighter flex items-center justify-center gap-4"
+                                                onClick={handleRun}
+                                                disabled={executing}
+                                            >
+                                                {executing ? (
+                                                    <>
+                                                        <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                                                        IGNITING CORES...
+                                                    </>
+                                                ) : (
+                                                    <>LAUNCH AUTOMATION <span className="opacity-40 text-sm">[{template.is_free ? 'FREE' : `${template.credits_per_run} CORES`}]</span></>
+                                                )}
+                                            </button>
                                         </div>
-                                    ))}
-
-                                    <div className="pt-4">
-                                        <Button
-                                            className="w-full bg-blue-600 hover:bg-blue-700 h-14 text-lg font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98]"
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-10 space-y-8">
+                                        <p className="text-white/30 font-light italic">No manual input required. This automation is fully autonomous.</p>
+                                        <button
+                                            className="btn-warp w-full py-5 text-lg font-black uppercase tracking-tighter"
                                             onClick={handleRun}
                                             disabled={executing}
                                         >
-                                            {executing ? 'Initializing Workflow...' : `Activate Automation ${template.is_free ? '' : `(Uses ${template.credits_per_run} Credits)`}`}
-                                        </Button>
+                                            {executing ? 'IGNITING...' : 'LAUNCH NOW'}
+                                        </button>
                                     </div>
-                                </div>
-                            ) : (
-                                <div className="space-y-6 text-center py-6">
-                                    <p className="text-slate-500">This automation runs exactly as configured with no additional input needed.</p>
-                                    <Button
-                                        className="w-full bg-blue-600 hover:bg-blue-700 h-14 text-lg font-bold"
-                                        onClick={handleRun}
-                                        disabled={executing}
-                                    >
-                                        {executing ? 'Executing...' : 'Run Automation Now'}
-                                    </Button>
-                                </div>
-                            )}
+                                )}
 
-                            {error && (
-                                <div className="mt-6 bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-red-400 text-sm flex items-center gap-3">
-                                    <span>⚠️</span> {error}
-                                </div>
-                            )}
+                                {error && (
+                                    <div className="mt-8 bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-red-400 text-xs font-bold flex items-center gap-4 animate-pulse">
+                                        <span className="text-2xl">⚠️</span>
+                                        <div className="flex-1 uppercase tracking-wider">{error}</div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Side Results Panel */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl h-full flex flex-col overflow-hidden shadow-2xl">
-                            <div className="p-4 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
-                                <h3 className="text-sm font-bold uppercase tracking-widest text-slate-500">Live Result</h3>
-                                {result && (
-                                    <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400">
-                                        ID: {result.execution_id?.slice(0, 8)}
-                                    </Badge>
-                                )}
-                            </div>
-
-                            <div className="flex-1 p-6 font-mono text-xs overflow-auto">
-                                {executing ? (
-                                    <div className="flex flex-col items-center justify-center h-full text-slate-600 animate-pulse space-y-4">
-                                        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                                        <p>Processing in n8n...</p>
+                        {/* Right Column: Live Telemetry */}
+                        <div className="lg:col-span-5">
+                            <div className="glass-card h-full flex flex-col overflow-hidden border-white/5">
+                                <div className="p-6 bg-white/[0.03] border-b border-white/5 flex justify-between items-center">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-2 h-2 bg-primary-500 rounded-full animate-pulse" />
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-white/50">Live Telemetry</h3>
                                     </div>
-                                ) : result ? (
-                                    <div className="space-y-4">
-                                        <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 font-bold text-center">
-                                            ✓ Execution Successful
+                                    {result && (
+                                        <div className="text-[10px] font-mono text-white/20">SEQ_ID: {result.execution_id?.slice(0, 12)}</div>
+                                    )}
+                                </div>
+
+                                <div className="flex-1 p-8 font-mono text-[11px] overflow-auto leading-relaxed bg-black/20">
+                                    {executing ? (
+                                        <div className="flex flex-col items-center justify-center h-full gap-6 opacity-40">
+                                            <div className="grid grid-cols-3 gap-2">
+                                                <div className="w-2 h-8 bg-primary-500 animate-bounce [animation-delay:-0.3s]" />
+                                                <div className="w-2 h-8 bg-primary-500 animate-bounce [animation-delay:-0.15s]" />
+                                                <div className="w-2 h-8 bg-primary-500 animate-bounce" />
+                                            </div>
+                                            <p className="tracking-[0.2em] uppercase font-black text-xs">Transmitting via n8n</p>
                                         </div>
-                                        <pre className="text-slate-400 leading-relaxed">
-                                            {JSON.stringify(result.result, null, 2)}
-                                        </pre>
-                                    </div>
-                                ) : (
-                                    <div className="h-full flex items-center justify-center text-slate-700 text-center px-4 italic">
-                                        Execution output will appear here after activation.
-                                    </div>
-                                )}
-                            </div>
+                                    ) : result ? (
+                                        <div className="space-y-6">
+                                            <div className="p-4 bg-green-500/5 border border-green-500/20 rounded-xl text-green-400 font-black text-center text-xs uppercase tracking-widest">
+                                                ✓ Data Received Successfully
+                                            </div>
+                                            <div className="relative">
+                                                <div className="absolute top-0 right-0 p-2 text-white/5 select-none">DATA_PULL</div>
+                                                <pre className="text-primary-400/80 whitespace-pre-wrap">
+                                                    {JSON.stringify(result.result, null, 2)}
+                                                </pre>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="h-full flex flex-col items-center justify-center text-center px-10 gap-6 opacity-20">
+                                            <div className="text-5xl">🔭</div>
+                                            <p className="italic font-light">Awaiting signal from the automation core...</p>
+                                        </div>
+                                    )}
+                                </div>
 
-                            <div className="p-4 bg-slate-950/50 text-[10px] text-slate-600 text-center">
-                                Deterministic Automation powered by FlowSaaS Core
+                                <div className="p-4 bg-black/40 text-[9px] text-white/20 text-center uppercase tracking-[0.3em] font-black border-t border-white/5">
+                                    FLOWSAAS CORE v0.1.0 &bull; {new Date().toLocaleTimeString()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }

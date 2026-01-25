@@ -4,31 +4,139 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 222 47% 3%;
     --foreground: 210 40% 98%;
+    --card: 222 47% 4%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 3%;
+    --popover-foreground: 210 40% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
+    --secondary: 217.2 32.6% 12%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 217.2 32.6% 12%;
     --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 12%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 15%;
+    --input: 217.2 32.6% 15%;
+    --ring: 224.3 76.3% 48%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-    font-feature-settings: "rlig" 1, "calt" 1;
+    @apply bg-[#030712] text-foreground font-sans antialiased selection:bg-primary/30 selection:text-primary-foreground;
+    overflow-x: hidden;
   }
+}
+
+/* Space Background Layer */
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  background: radial-gradient(circle at center, #111827 0%, #030712 100%);
+}
+
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #eee, rgba(0, 0, 0, 0)),
+    radial-gradient(1.5px 1.5px at 100px 150px, #fff, rgba(0, 0, 0, 0)),
+    radial-gradient(1px 1px at 300px 400px, #ddd, rgba(0, 0, 0, 0)),
+    radial-gradient(2px 2px at 500px 100px, #fff, rgba(0, 0, 0, 0)),
+    radial-gradient(1.5px 1.5px at 800px 500px, #eee, rgba(0, 0, 0, 0)),
+    radial-gradient(1px 1px at 1000px 200px, #fff, rgba(0, 0, 0, 0));
+  background-repeat: repeat;
+  background-size: 1100px 1100px;
+  animation: drift 120s linear infinite;
+  opacity: 0.4;
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-1100px);
+  }
+}
+
+@keyframes pulse-slow {
+
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+    filter: blur(120px);
+  }
+
+  50% {
+    opacity: 0.6;
+    transform: scale(1.1);
+    filter: blur(140px);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Glassmorphism Classes */
+.glass-card {
+  @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl;
+}
+
+.glass-card:hover {
+  @apply border-white/20 bg-white/[0.05] transition-all duration-500;
+}
+
+/* Warp Button */
+.btn-warp {
+  @apply relative overflow-hidden bg-primary-600 text-white transition-all duration-500;
+  box-shadow: 0 0 20px rgba(37, 99, 235, 0.2);
+}
+
+.btn-warp:hover {
+  @apply scale-105 bg-primary-500;
+  box-shadow: 0 0 40px rgba(37, 99, 235, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.2);
+}
+
+.btn-warp::after {
+  content: '';
+  @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full;
+  transition: transform 0.6s ease-in-out;
+}
+
+.btn-warp:hover::after {
+  @apply translate-x-full;
+}
+
+/* Custom Text masking */
+.text-glow {
+  text-shadow: 0 0 20px rgba(37, 99, 235, 0.5);
+}
+
+/* Typography Overrides */
+h1,
+h2,
+h3,
+h4,
+.font-black {
+  letter-spacing: -0.02em;
+}
+
+.vertical-text {
+  writing-mode: vertical-rl;
 }

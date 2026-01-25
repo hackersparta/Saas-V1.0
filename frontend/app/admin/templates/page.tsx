@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import Link from 'next/link';
 
 export default function TemplateList() {
     const router = useRouter();
@@ -58,101 +59,140 @@ export default function TemplateList() {
         }
     };
 
-    if (loading) return <div className="text-white p-8">Loading templates...</div>;
+    if (loading) return (
+        <div className="min-h-screen relative flex items-center justify-center">
+            <div className="space-bg" />
+            <div className="stars" />
+            <div className="flex flex-col items-center gap-6">
+                <div className="w-16 h-16 border-4 border-primary-500/20 border-t-primary-500 rounded-full animate-spin" />
+                <p className="text-primary-400 font-black tracking-[0.3em] uppercase text-xs">Scanning Fleet</p>
+            </div>
+        </div>
+    );
 
     return (
-        <div className="min-h-screen bg-slate-950 p-8 text-slate-100">
-            <div className="max-w-7xl mx-auto">
-                <header className="flex justify-between items-center mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold">Manage Templates</h1>
-                        <p className="text-slate-400 mt-2">Activate, edit, or test your workflow templates</p>
-                    </div>
-                    <div className="flex gap-4">
-                        <Button variant="outline" onClick={() => router.push('/admin')}>
-                            Back to Admin
-                        </Button>
-                        <Button color="blue" onClick={() => router.push('/admin/templates/import')}>
-                            + New Template
-                        </Button>
-                    </div>
-                </header>
+        <div className="min-h-screen relative text-white selection:bg-primary-500/30">
+            <div className="space-bg" />
+            <div className="stars" />
 
-                <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden">
-                    <table className="w-full text-left">
-                        <thead className="bg-slate-800/50 border-b border-slate-800">
-                            <tr>
-                                <th className="px-6 py-4 font-semibold">Name</th>
-                                <th className="px-6 py-4 font-semibold">Category</th>
-                                <th className="px-6 py-4 font-semibold">Pricing</th>
-                                <th className="px-6 py-4 font-semibold">Status</th>
-                                <th className="px-6 py-4 font-semibold text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800">
-                            {templates.map((template) => (
-                                <tr key={template.id} className="hover:bg-slate-800/30 transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="font-medium">{template.name}</div>
-                                        <div className="text-xs text-slate-500 truncate max-w-xs">{template.description}</div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Badge variant="outline">{template.category || 'N/A'}</Badge>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {template.is_free ? (
-                                            <span className="text-green-400">Free</span>
-                                        ) : (
-                                            <span>{template.credits_per_run} Credits</span>
-                                        )}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {template.is_active ? (
-                                            <span className="flex items-center text-green-400">
-                                                <span className="w-2 h-2 bg-green-400 rounded-full mr-2"></span>
-                                                Active
-                                            </span>
-                                        ) : (
-                                            <span className="flex items-center text-slate-500">
-                                                <span className="w-2 h-2 bg-slate-500 rounded-full mr-2"></span>
-                                                Inactive
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button size="sm" variant="ghost" onClick={() => router.push(`/admin/templates/${template.id}/test`)}>
-                                                🧪 Test
-                                            </Button>
-                                            <Button size="sm" variant="ghost" onClick={() => router.push(`/admin/templates/${template.id}/edit`)}>
-                                                ⚙️ Configure
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className={template.is_active ? "text-amber-400 border-amber-900/50 hover:bg-amber-900/20" : "text-green-400 border-green-900/50 hover:bg-green-900/20"}
-                                                onClick={() => toggleStatus(template.id, template.is_active)}
-                                            >
-                                                {template.is_active ? "Deactivate" : "Activate"}
-                                            </Button>
-                                            <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300 hover:bg-red-900/20" onClick={() => deleteTemplate(template.id)}>
-                                                🗑️
-                                            </Button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {templates.length === 0 && (
-                                <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
-                                        No templates found. Go ahead and import your first one!
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+            <nav className="fixed top-0 left-0 right-0 h-20 bg-white/[0.02] backdrop-blur-3xl border-b border-white/5 flex items-center px-10 z-50">
+                <div className="max-w-7xl mx-auto w-full flex justify-between items-center">
+                    <div className="flex items-center gap-4">
+                        <Link href="/admin" className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center font-black text-lg">A</Link>
+                        <h1 className="text-xl font-black tracking-tighter uppercase">TEMPLATE MANAGEMENT</h1>
+                    </div>
+                    <button
+                        onClick={() => router.push('/admin')}
+                        className="text-xs font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors"
+                    >
+                        &larr; Exit to Command Center
+                    </button>
                 </div>
-            </div>
+            </nav>
+
+            <main className="pt-32 p-10 lg:p-16">
+                <div className="max-w-7xl mx-auto">
+                    <div className="flex justify-between items-end mb-12">
+                        <div>
+                            <h2 className="text-4xl font-black tracking-tight uppercase mb-2">Automation Fleet</h2>
+                            <p className="text-white/30 font-light italic">Configure, deploy, and monitor the global sequence grid.</p>
+                        </div>
+                        <button
+                            className="btn-warp px-8 py-3 font-black uppercase tracking-widest text-xs rounded-xl"
+                            onClick={() => router.push('/admin/templates/import')}
+                        >
+                            + New Deployment
+                        </button>
+                    </div>
+
+                    <div className="glass-card overflow-hidden border-white/5">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-white/5 border-b border-white/5 text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
+                                    <th className="px-8 py-6">Manifest Name</th>
+                                    <th className="px-8 py-6">Sector</th>
+                                    <th className="px-8 py-6">Resource Cost</th>
+                                    <th className="px-8 py-6">Status</th>
+                                    <th className="px-8 py-6 text-right">Procedures</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                                {templates.map((template) => (
+                                    <tr key={template.id} className="hover:bg-white/[0.02] transition-colors group">
+                                        <td className="px-8 py-6">
+                                            <div className="font-black uppercase tracking-tight text-lg group-hover:text-primary-400 transition-colors">{template.name}</div>
+                                            <div className="text-xs text-white/20 font-light italic mt-1 truncate max-w-sm">{template.description}</div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[10px] font-black text-white/40 uppercase tracking-widest inline-block">
+                                                {template.category || 'Utility'}
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            {template.is_free ? (
+                                                <span className="text-primary-400 font-black uppercase tracking-widest text-[10px]">Zero Core</span>
+                                            ) : (
+                                                <span className="font-bold text-sm text-white/60">{template.credits_per_run} Cores</span>
+                                            )}
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            {template.is_active ? (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                                                    <span className="text-[10px] font-black text-green-500 uppercase tracking-widest">Active Signal</span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2 opacity-30">
+                                                    <span className="w-1.5 h-1.5 bg-white/60 rounded-full"></span>
+                                                    <span className="text-[10px] font-black text-white/60 uppercase tracking-widest">Dormant</span>
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="px-8 py-6 text-right">
+                                            <div className="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button
+                                                    className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                                                    onClick={() => router.push(`/admin/templates/${template.id}/test`)}
+                                                    title="Test Signal"
+                                                >
+                                                    🧪
+                                                </button>
+                                                <button
+                                                    className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                                                    onClick={() => router.push(`/admin/templates/${template.id}/edit`)}
+                                                    title="Configure"
+                                                >
+                                                    ⚙️
+                                                </button>
+                                                <button
+                                                    className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${template.is_active ? "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20" : "bg-green-500/10 text-green-500 hover:bg-green-500/20"}`}
+                                                    onClick={() => toggleStatus(template.id, template.is_active)}
+                                                >
+                                                    {template.is_active ? "Purge" : "Ignite"}
+                                                </button>
+                                                <button
+                                                    className="w-8 h-8 rounded-lg bg-red-500/5 text-red-400 opacity-40 hover:opacity-100 hover:bg-red-500/20 flex items-center justify-center transition-all"
+                                                    onClick={() => deleteTemplate(template.id)}
+                                                >
+                                                    🗑️
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {templates.length === 0 && (
+                                    <tr>
+                                        <td colSpan={5} className="px-8 py-20 text-center">
+                                            <div className="text-4xl mb-4 opacity-20">🕳️</div>
+                                            <p className="text-white/20 font-light italic">No signals detected in the repository.</p>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
         </div>
     );
 }

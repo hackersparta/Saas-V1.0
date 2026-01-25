@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import Link from 'next/link';
 
 export default function ImportTemplate() {
     const router = useRouter();
@@ -29,7 +29,6 @@ export default function ImportTemplate() {
             const content = event.target?.result as string;
             setJsonContent(content);
 
-            // Try to parse and extract name from workflow
             try {
                 const workflow = JSON.parse(content);
                 if (workflow.name && !name) {
@@ -62,7 +61,6 @@ export default function ImportTemplate() {
             return;
         }
 
-        // Validate JSON
         try {
             JSON.parse(jsonContent);
         } catch (err) {
@@ -99,7 +97,6 @@ export default function ImportTemplate() {
             }
 
             const template = await res.json();
-            // Redirect to test page as the next logical step after full config import
             router.push(`/admin/templates/${template.id}/test`);
         } catch (err: any) {
             setError(err.message);
@@ -109,212 +106,242 @@ export default function ImportTemplate() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 p-8 text-slate-100">
-            <div className="max-w-4xl mx-auto">
-                <header className="flex justify-between items-center mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold">Upload Workflow Template</h1>
-                        <p className="text-slate-400 mt-2">Upload n8n workflow JSON to create a new template</p>
+        <div className="min-h-screen relative text-white selection:bg-purple-500/30">
+            <div className="space-bg" />
+            <div className="stars" />
+
+            <nav className="fixed top-0 left-0 right-0 h-20 bg-white/[0.02] backdrop-blur-3xl border-b border-white/5 flex items-center px-10 z-50">
+                <div className="max-w-7xl mx-auto w-full flex justify-between items-center">
+                    <div className="flex items-center gap-4">
+                        <Link href="/admin" className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center font-black text-lg">A</Link>
+                        <h1 className="text-xl font-black tracking-tighter uppercase">INITIALIZE MANIFEST</h1>
                     </div>
-                    <Button variant="outline" onClick={() => router.push('/admin')}>
-                        Back to Admin
-                    </Button>
-                </header>
+                    <button
+                        onClick={() => router.push('/admin/templates')}
+                        className="text-xs font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors"
+                    >
+                        &larr; Abort Procedure
+                    </button>
+                </div>
+            </nav>
 
-                <div className="space-y-8">
-                    {/* Step 1: File Selection */}
-                    <section className="bg-slate-900/50 p-8 rounded-xl border border-slate-800 space-y-6">
-                        <div>
-                            <label className="block text-sm font-medium mb-2 text-blue-400">Step 1: Upload n8n Workflow JSON</label>
-                            <input
-                                type="file"
-                                accept=".json"
-                                onChange={handleFileUpload}
-                                className="block w-full text-sm text-slate-400
-                                    file:mr-4 file:py-2 file:px-4
-                                    file:rounded-lg file:border-0
-                                    file:text-sm file:font-semibold
-                                    file:bg-blue-600 file:text-white
-                                    hover:file:bg-blue-700
-                                    cursor-pointer"
-                            />
-                        </div>
+            <main className="pt-32 pb-32 p-10 lg:p-16">
+                <div className="max-w-4xl mx-auto">
 
-                        {jsonContent && (
-                            <div>
-                                <label className="block text-sm font-medium mb-2">JSON Preview (Snapshot)</label>
-                                <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 font-mono text-[10px] overflow-auto max-h-40 text-slate-500">
-                                    <pre>{jsonContent}</pre>
-                                </div>
-                            </div>
-                        )}
-                    </section>
+                    <div className="space-y-12">
+                        {/* Step 1: File Selection */}
+                        <section className="glass-card p-10 relative overflow-hidden group">
+                            <div className="absolute top-0 left-0 p-8 text-4xl opacity-5">01</div>
+                            <h2 className="text-2xl font-black tracking-tight mb-8 flex items-center gap-4">
+                                <span className="text-purple-500">I.</span> INGEST CORE JSON
+                                <div className="h-[2px] flex-1 bg-white/5" />
+                            </h2>
 
-                    {jsonContent && (
-                        <>
-                            {/* Step 2: Information */}
-                            <section className="bg-slate-900/50 p-8 rounded-xl border border-slate-800 space-y-6">
-                                <h2 className="text-lg font-semibold text-blue-400">Step 2: Template Information</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">Template Name *</label>
-                                        <Input
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                            placeholder="e.g. Instagram Auto-Responder"
-                                            className="bg-slate-800 border-slate-700"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">Category</label>
-                                        <Input
-                                            value={category}
-                                            onChange={(e) => setCategory(e.target.value)}
-                                            placeholder="e.g. Marketing, Automation"
-                                            className="bg-slate-800 border-slate-700"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2">Description</label>
-                                    <textarea
-                                        value={description}
-                                        onChange={(e) => setDescription(e.target.value)}
-                                        className="w-full h-24 bg-slate-800 border border-slate-700 rounded-lg p-3 text-sm"
-                                        placeholder="Describe what this template does..."
+                            <div className="space-y-8">
+                                <div className="relative">
+                                    <input
+                                        type="file"
+                                        accept=".json"
+                                        onChange={handleFileUpload}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                                     />
-                                </div>
-                            </section>
-
-                            {/* Step 3: Pricing */}
-                            <section className="bg-slate-900/50 p-8 rounded-xl border border-slate-800 space-y-6">
-                                <h2 className="text-lg font-semibold text-purple-400">Step 3: Pricing & Access</h2>
-                                <div className="flex items-center justify-between p-4 bg-slate-950/30 rounded-xl border border-slate-800/40">
-                                    <div>
-                                        <Label className="text-base font-bold">Free Usage</Label>
-                                        <p className="text-xs text-slate-500">Users run this for free</p>
+                                    <div className="border-2 border-dashed border-white/10 rounded-2xl p-10 text-center hover:border-purple-500/50 hover:bg-white/[0.02] transition-all bg-black/20">
+                                        <div className="text-4xl mb-4">🔮</div>
+                                        <p className="text-sm font-black uppercase tracking-widest text-white/40 mb-1">Select n8n Source Manifest</p>
+                                        <p className="text-[10px] text-white/20 italic">Only .json deployments supported</p>
                                     </div>
-                                    <Switch
-                                        checked={isFree}
-                                        onCheckedChange={setIsFree}
-                                    />
                                 </div>
 
-                                {!isFree && (
-                                    <div className="space-y-3">
-                                        <Label>Credits Per Run</Label>
-                                        <div className="flex items-center gap-3">
-                                            <Input
-                                                type="number"
-                                                value={creditsPerRun}
-                                                onChange={(e) => setCreditsPerRun(parseInt(e.target.value) || 0)}
-                                                className="bg-slate-800 border-slate-700 w-32"
-                                            />
-                                            <span className="text-sm text-slate-400">credits deducted per use</span>
+                                {jsonContent && (
+                                    <div className="space-y-3 animate-in fade-in slide-in-from-top-4 duration-500">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Ingested Stream Preview</label>
+                                        <div className="bg-black/40 p-6 rounded-2xl border border-white/5 font-mono text-[10px] overflow-auto max-h-40 text-purple-400/60 leading-relaxed shadow-inner">
+                                            <pre>{jsonContent}</pre>
                                         </div>
                                     </div>
                                 )}
-                            </section>
+                            </div>
+                        </section>
 
-                            {/* Step 4: Parameter Mapping */}
-                            <section className="bg-slate-900/50 p-8 rounded-xl border border-slate-800 space-y-6">
-                                <div className="flex justify-between items-center">
-                                    <h2 className="text-lg font-semibold text-emerald-400">Step 4: Dynamic Parameter Mapping</h2>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
-                                        onClick={addInputField}
-                                    >
-                                        + Add Mapping
-                                    </Button>
-                                </div>
+                        {jsonContent && (
+                            <>
+                                {/* Step 2: Information */}
+                                <section className="glass-card p-10 relative overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700">
+                                    <div className="absolute top-0 left-0 p-8 text-4xl opacity-5">02</div>
+                                    <h2 className="text-2xl font-black tracking-tight mb-10 flex items-center gap-4">
+                                        <span className="text-purple-500">II.</span> ASSIGN SIGNATURE
+                                        <div className="h-[2px] flex-1 bg-white/5" />
+                                    </h2>
 
-                                <div className="space-y-4">
-                                    {inputSchema.map((field: any, index: number) => (
-                                        <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-slate-950/50 rounded-xl border border-slate-800">
-                                            <div className="space-y-1">
-                                                <Label className="text-[10px] uppercase text-slate-500">Label (User views)</Label>
-                                                <Input
-                                                    placeholder="e.g. Account ID"
-                                                    value={field.label}
-                                                    onChange={(e) => updateInputField(index, { label: e.target.value })}
-                                                    className="bg-slate-800 border-slate-700 h-9 text-sm"
-                                                />
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label className="text-[10px] uppercase text-slate-500">JSON Placeholder</Label>
-                                                <Input
-                                                    placeholder="zzI60c..."
-                                                    value={field.placeholder}
-                                                    onChange={(e) => updateInputField(index, { placeholder: e.target.value })}
-                                                    className="bg-slate-800 border-slate-700 h-9 font-mono text-xs"
-                                                />
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label className="text-[10px] uppercase text-slate-500">Type</Label>
-                                                <select
-                                                    className="w-full h-9 bg-slate-800 border border-slate-700 rounded-md px-2 text-xs"
-                                                    value={field.type}
-                                                    onChange={(e) => updateInputField(index, { type: e.target.value })}
-                                                >
-                                                    <option value="text">Text Input</option>
-                                                    <option value="credential">Credential ID</option>
-                                                    <option value="number">Number</option>
-                                                    <option value="password">Secure Secret</option>
-                                                </select>
-                                            </div>
-                                            <div className="flex items-end">
-                                                <Button
-                                                    variant="ghost"
-                                                    className="text-red-400 hover:bg-red-950 h-9 w-full"
-                                                    onClick={() => removeInputField(index)}
-                                                >
-                                                    Remove
-                                                </Button>
-                                            </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                                        <div className="space-y-3">
+                                            <Label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Template Identifier</Label>
+                                            <Input
+                                                value={name}
+                                                onChange={(e) => setName(e.target.value)}
+                                                placeholder="e.g. STARLINK_SYNC_v1"
+                                                className="bg-white/5 border-white/10 h-14 px-6 focus:bg-white/10 focus:border-purple-500 transition-all outline-none"
+                                            />
                                         </div>
-                                    ))}
+                                        <div className="space-y-3">
+                                            <Label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Deployment Sector</Label>
+                                            <Input
+                                                value={category}
+                                                onChange={(e) => setCategory(e.target.value)}
+                                                placeholder="e.g. Communications"
+                                                className="bg-white/5 border-white/10 h-14 px-6 focus:bg-white/10 focus:border-purple-500 transition-all outline-none"
+                                            />
+                                        </div>
+                                    </div>
 
-                                    {inputSchema.length === 0 && (
-                                        <div className="text-center py-8 border-2 border-dashed border-slate-800 rounded-xl text-slate-500 text-xs">
-                                            No mappings added yet.
+                                    <div className="space-y-3">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Fleet Description</Label>
+                                        <textarea
+                                            value={description}
+                                            onChange={(e) => setDescription(e.target.value)}
+                                            className="w-full h-32 bg-white/5 border border-white/10 rounded-2xl p-6 text-sm focus:border-purple-500 transition-all outline-none bg-black/20"
+                                            placeholder="Detail the operational capabilities of this sequence..."
+                                        />
+                                    </div>
+                                </section>
+
+                                {/* Step 3: Pricing */}
+                                <section className="glass-card p-10 relative overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700 [animation-delay:100ms]">
+                                    <div className="absolute top-0 left-0 p-8 text-4xl opacity-5">03</div>
+                                    <h2 className="text-2xl font-black tracking-tight mb-10 flex items-center gap-4">
+                                        <span className="text-purple-500">III.</span> RESOURCE ALLOCATION
+                                        <div className="h-[2px] flex-1 bg-white/5" />
+                                    </h2>
+
+                                    <div className="flex items-center justify-between p-8 bg-white/[0.02] rounded-3xl border border-white/5 mb-8">
+                                        <div>
+                                            <h3 className="text-lg font-black uppercase tracking-tighter mb-1">Open Protocol</h3>
+                                            <p className="text-xs text-white/30 font-light italic">Allow zero-cost execution for all operators</p>
+                                        </div>
+                                        <Switch
+                                            checked={isFree}
+                                            onCheckedChange={setIsFree}
+                                        />
+                                    </div>
+
+                                    {!isFree && (
+                                        <div className="space-y-4 animate-in zoom-in-95 duration-300">
+                                            <Label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Energy Required per Cycle</Label>
+                                            <div className="flex items-center gap-6">
+                                                <Input
+                                                    type="number"
+                                                    value={creditsPerRun}
+                                                    onChange={(e) => setCreditsPerRun(parseInt(e.target.value) || 0)}
+                                                    className="bg-white/5 border-white/10 h-16 w-40 text-2xl font-black text-center focus:border-purple-500 transition-all outline-none"
+                                                />
+                                                <div className="text-sm font-black uppercase tracking-[0.2em] text-purple-400">CORES / RUN</div>
+                                            </div>
                                         </div>
                                     )}
-                                </div>
-                            </section>
-                        </>
-                    )}
+                                </section>
 
-                    {/* Error Message */}
-                    {error && (
-                        <div className="bg-red-900/20 border border-red-800 rounded-lg p-4 text-red-400 text-sm">
-                            {error}
+                                {/* Step 4: Parameter Mapping */}
+                                <section className="glass-card p-10 relative overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700 [animation-delay:200ms]">
+                                    <div className="absolute top-0 left-0 p-8 text-4xl opacity-5">04</div>
+                                    <div className="flex justify-between items-center mb-10">
+                                        <h2 className="text-2xl font-black tracking-tight flex items-center gap-4">
+                                            <span className="text-purple-500">IV.</span> I/O MAPPING
+                                            <div className="h-[2px] w-20 bg-white/5" />
+                                        </h2>
+                                        <button
+                                            type="button"
+                                            className="px-6 py-2 bg-purple-500/10 border border-purple-500/20 rounded-xl text-[10px] font-black text-purple-400 uppercase tracking-widest hover:bg-purple-500/20 transition-all"
+                                            onClick={addInputField}
+                                        >
+                                            + Inject Link
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-6">
+                                        {inputSchema.map((field: any, index: number) => (
+                                            <div key={index} className="grid grid-cols-1 md:grid-cols-12 gap-8 p-8 bg-black/20 rounded-3xl border border-white/5 group hover:border-white/10 transition-colors">
+                                                <div className="md:col-span-4 space-y-2">
+                                                    <Label className="text-[9px] font-black uppercase tracking-widest text-white/20 ml-1">Operator Label</Label>
+                                                    <Input
+                                                        placeholder="e.g. TARGET_ID"
+                                                        value={field.label}
+                                                        onChange={(e) => updateInputField(index, { label: e.target.value })}
+                                                        className="bg-white/5 border-white/10 h-12 text-sm focus:border-purple-500 transition-all"
+                                                    />
+                                                </div>
+                                                <div className="md:col-span-4 space-y-2">
+                                                    <Label className="text-[9px] font-black uppercase tracking-widest text-white/20 ml-1">JSON Hook</Label>
+                                                    <Input
+                                                        placeholder="REPLACE_ME"
+                                                        value={field.placeholder}
+                                                        onChange={(e) => updateInputField(index, { placeholder: e.target.value })}
+                                                        className="bg-white/5 border-white/10 h-12 font-mono text-xs focus:border-purple-500 transition-all"
+                                                    />
+                                                </div>
+                                                <div className="md:col-span-3 space-y-2">
+                                                    <Label className="text-[9px] font-black uppercase tracking-widest text-white/20 ml-1">Data Type</Label>
+                                                    <select
+                                                        className="w-full h-12 bg-white/5 border border-white/10 rounded-xl px-4 text-xs font-bold focus:border-purple-500 outline-none appearance-none"
+                                                        value={field.type}
+                                                        onChange={(e) => updateInputField(index, { type: e.target.value })}
+                                                    >
+                                                        <option value="text" className="bg-slate-950">TEXT_STREAM</option>
+                                                        <option value="credential" className="bg-slate-950">VAULT_LINK</option>
+                                                        <option value="number" className="bg-slate-950">INTEGER</option>
+                                                        <option value="password" className="bg-slate-950">ENCRYPTED_SECRET</option>
+                                                    </select>
+                                                </div>
+                                                <div className="md:col-span-1 flex items-end">
+                                                    <button
+                                                        className="w-12 h-12 rounded-xl bg-red-500/5 text-red-500 border border-red-500/10 hover:bg-red-500/20 transition-all opacity-20 group-hover:opacity-100 flex items-center justify-center"
+                                                        onClick={() => removeInputField(index)}
+                                                    >
+                                                        &times;
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+
+                                        {inputSchema.length === 0 && (
+                                            <div className="text-center py-16 border-2 border-dashed border-white/5 rounded-3xl text-white/20 text-xs italic font-light">
+                                                No manual intervention required. Proceed with zero mappings?
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+                            </>
+                        )}
+
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/20 rounded-3xl p-8 text-red-400 text-xs font-black uppercase tracking-widest flex items-center gap-6 animate-pulse">
+                                <span className="text-3xl">⚠️</span>
+                                <div>{error}</div>
+                            </div>
+                        )}
+
+                        <div className="flex gap-8 pt-8">
+                            <button
+                                onClick={handleUpload}
+                                disabled={loading || !jsonContent || !name}
+                                className="btn-warp flex-1 py-6 text-xl font-black uppercase tracking-tighter rounded-2xl shadow-purple-500/20"
+                            >
+                                {loading ? 'SIGNAL_PROCESSING...' : 'INITIALIZE SEQUENCE'}
+                            </button>
+                            <button
+                                onClick={() => router.push('/admin')}
+                                disabled={loading}
+                                className="px-12 py-6 border border-white/10 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-white/5 transition-all text-white/40"
+                            >
+                                CANCEL
+                            </button>
                         </div>
-                    )}
-
-                    {/* Global Actions */}
-                    <div className="flex gap-4 pt-4">
-                        <Button
-                            onClick={handleUpload}
-                            disabled={loading || !jsonContent || !name}
-                            className="flex-1 bg-blue-600 hover:bg-blue-700 h-12 text-lg font-bold"
-                        >
-                            {loading ? 'Processing...' : 'Create Template & Proceed to Test'}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => router.push('/admin')}
-                            disabled={loading}
-                            className="h-12 border-slate-800"
-                        >
-                            Cancel
-                        </Button>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
+}
+
+function Label({ children, className }: any) {
+    return <label className={className}>{children}</label>
 }
