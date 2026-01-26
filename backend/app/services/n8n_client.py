@@ -1,6 +1,7 @@
 # backend/app/services/n8n_client.py
 import httpx
 import os
+import json
 from uuid import uuid4
 from fastapi import HTTPException
 
@@ -63,12 +64,14 @@ class N8nClient:
 
         async with httpx.AsyncClient() as client:
             try:
+                print(f"DEBUG: Sending to n8n: {json.dumps(payload, indent=2)}")
                 response = await client.post(
                     f"{self.base_url}/api/v1/workflows",
                     json=payload,
                     auth=self._get_auth(),
                     headers=self._get_headers()
                 )
+                print(f"DEBUG: n8n response status: {response.status_code}")
                 response.raise_for_status()
                 return response.json()
             except httpx.HTTPError as e:

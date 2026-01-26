@@ -142,6 +142,11 @@ export default function Dashboard() {
                             <Button className="w-full justify-start" variant="ghost" onClick={() => router.push('/credits')}>
                                 💳 Top Up Credits
                             </Button>
+                            {user.is_admin && (
+                                <Button className="w-full justify-start text-indigo-400 hover:text-indigo-300 hover:bg-indigo-400/10" variant="ghost" onClick={() => router.push('/admin/ai-generator')}>
+                                    ✨ Generate Workflow (AI)
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>
