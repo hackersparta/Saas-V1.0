@@ -1,5 +1,6 @@
 # backend/app/services/n8n_client.py
 import httpx
+import json
 import os
 from uuid import uuid4
 from fastapi import HTTPException
@@ -63,6 +64,22 @@ class N8nClient:
 
         async with httpx.AsyncClient() as client:
             try:
+                # Debug logging
+                print(f"Creating workflow in n8n with payload:")
+                print(f"  Name: {payload.get('name')}")
+                print(f"  Nodes count: {len(payload.get('nodes', []))}")
+                print(f"  Connections: {payload.get('connections')}")
+                
+                # Log each node
+                for i, node in enumerate(payload.get('nodes', [])):
+                    print(f"  Node {i+1}: name={node.get('name')}, type={node.get('type')}, id={node.get('id')}")
+                
+                if len(payload.get('nodes', [])) == 0:
+                    print(f"WARNING: Workflow has NO NODES!")
+                
+                # Also log the full payload for debugging
+                print(f"FULL PAYLOAD: {json.dumps(payload, indent=2)}")
+                
                 response = await client.post(
                     f"{self.base_url}/api/v1/workflows",
                     json=payload,
@@ -70,7 +87,10 @@ class N8nClient:
                     headers=self._get_headers()
                 )
                 response.raise_for_status()
-                return response.json()
+                result = response.json()
+                print(f"n8n workflow created successfully. ID: {result.get('id')}")
+                print(f"n8n response: {json.dumps(result, indent=2)}")
+                return result
             except httpx.HTTPError as e:
                 error_detail = "Unknown error"
                 if hasattr(e, 'response') and e.response is not None:
