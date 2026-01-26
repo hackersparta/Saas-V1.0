@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,27 @@ export default function ImportTemplate() {
         };
         reader.readAsText(file);
     };
+
+    // AI Check
+    useEffect(() => {
+        const aiData = localStorage.getItem('ai_generated_template');
+        if (aiData) {
+            try {
+                const parsed = JSON.parse(aiData);
+                if (parsed.workflow) {
+                    setJsonContent(JSON.stringify(parsed.workflow, null, 2));
+                    setName(parsed.workflow.name || 'AI_GENERATED_WORKFLOW');
+                }
+                if (parsed.input_schema) {
+                    setInputSchema(parsed.input_schema);
+                }
+                // Clear it so it doesn't persist forever
+                localStorage.removeItem('ai_generated_template');
+            } catch (e) {
+                console.error("Failed to load AI template", e);
+            }
+        }
+    }, []);
 
     const addInputField = () => {
         setInputSchema([...inputSchema, { id: crypto.randomUUID().slice(0, 8), label: '', type: 'text', placeholder: '' }]);

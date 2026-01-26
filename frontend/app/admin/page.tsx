@@ -166,6 +166,20 @@ export default function AdminDashboard() {
                         </div>
 
                         <div
+                            className="glass-card p-10 group hover:bg-purple-900/10 transition-all cursor-pointer border-purple-500/5 hover:border-purple-500/20"
+                            onClick={() => router.push('/admin/templates/generate')}
+                        >
+                            <div className="flex justify-between items-start mb-16">
+                                <div className="w-16 h-16 bg-pink-600/20 text-pink-400 rounded-2xl flex items-center justify-center text-3xl border border-pink-500/20 group-hover:rotate-6 transition-transform">🧠</div>
+                                <span className="text-pink-400/50 group-hover:translate-x-2 transition-transform text-2xl">&rarr;</span>
+                            </div>
+                            <h2 className="text-3xl font-black tracking-tighter uppercase mb-4">AI Architect</h2>
+                            <p className="text-white/40 font-light leading-relaxed max-w-sm italic">
+                                Generate complex workflow structures using neural interface protocols.
+                            </p>
+                        </div>
+
+                        <div
                             className="glass-card p-10 group hover:bg-blue-900/10 transition-all cursor-pointer border-blue-500/5 hover:border-blue-500/20"
                             onClick={() => router.push('/admin/templates')}
                         >

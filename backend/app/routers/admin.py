@@ -15,8 +15,25 @@ from ..schemas import (
 )
 from ..services.admin_service import admin_service
 from ..services.n8n_client import n8n_client
+from ..services.ai_generator import ai_generator
+from pydantic import BaseModel
+import json
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+class GenerateRequest(BaseModel):
+    prompt: str
+
+@router.post("/generate-template")
+async def generate_template(request: GenerateRequest, admin_user: Annotated[User, Depends(get_admin_user)]):
+    """
+    Generate an n8n workflow from a prompt using AI.
+    """
+    try:
+        result = ai_generator.generate_workflow(request.prompt)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/templates/upload", response_model=WorkflowTemplateResponse)
 async def upload_workflow_template(
