@@ -22,6 +22,7 @@ class User(Base):
     is_admin = Column(Boolean, default=False)
 
     executions = relationship("Execution", back_populates="user")
+    automation_runs = relationship("AutomationRun", back_populates="user")
     # workflows = relationship("WorkflowInstance", back_populates="owner")
 
 class WorkflowInstance(Base):
@@ -55,6 +56,7 @@ class Execution(Base):
     started_at = Column(DateTime(timezone=True), server_default=func.now())
     ended_at = Column(DateTime(timezone=True), nullable=True)
     error_message = Column(String, nullable=True)
+    n8n_execution_id = Column(String, nullable=True) # To track external sync
 
     user = relationship("User", back_populates="executions")
 
@@ -105,11 +107,88 @@ class WorkflowTemplate(Base):
     credits_per_run = Column(Integer, default=0)
     input_schema = Column(String)  # JSON schema for user inputs
     is_active = Column(Boolean, default=False)
+    
+    # SEO Fields
+    seo_title = Column(String, nullable=True)
+    seo_description = Column(String, nullable=True)
+    seo_keywords = Column(String, nullable=True)
+
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     creator = relationship("User")
+
+class FreeTool(Base):
+    """
+    Free tools for SEO traffic generation.
+    Each tool is a standalone Python script that can be executed.
+    """
+    __tablename__ = "free_tools"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String, nullable=False)
+    slug = Column(String, unique=True, nullable=False)
+    description = Column(String)
+    category = Column(String)  # PDF, Image, Video, Text, Converter, Generator
+    icon = Column(String)  # Emoji or icon name
+    input_type = Column(String)  # file, text, image, video, none
+    output_type = Column(String)  # file, text, json, image, video
+    python_code = Column(String)  # The actual tool implementation
+    is_active = Column(Boolean, default=False)
+    usage_count = Column(Integer, default=0)
+    
+    # SEO Fields
+    seo_title = Column(String, nullable=True)
+    seo_description = Column(String, nullable=True)
+    seo_keywords = Column(String, nullable=True)
+
+    # Rich Content (FAQs, Features, etc.)
+    content_json = Column(String, nullable=True) # key-value store for FAQs, Features, How-To
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+
+
+class AutomationRun(Base):
+    """Tracks simplified automation runs (Google Drive link -> Email results)"""
+    __tablename__ = "automation_runs"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False)
+    automation_type = Column(String(50), nullable=False)  # 'csv-to-mysql', 'qr-bulk', etc.
+    
+    # Input
+    input_method = Column(String(20), nullable=False)  # 'cloud_link', 'upload', 'text'
+    input_url = Column(String)  # Google Drive/Dropbox link
+    input_file_path = Column(String)  # For uploads
+    input_text = Column(String)  # For manual text input
+    
+    # Output
+    output_method = Column(String(20), nullable=False)  # 'email', 'dashboard', 'download'
+    output_email = Column(String(255))
+    output_file_path = Column(String)  # Saved result
+    
+    # Schedule
+    schedule_type = Column(String(20), nullable=False, default='once')  # 'once', 'daily', 'weekly'
+    schedule_time = Column(String)  # For recurring runs (simplified as string)
+    
+    # Execution
+    status = Column(String(20), default='pending')  # 'pending', 'processing', 'complete', 'failed'
+    error_message = Column(String)
+    credits_used = Column(Integer, default=0)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    last_run_at = Column(DateTime(timezone=True))
+    next_run_at = Column(DateTime(timezone=True))
+    
+    # Metadata
+    parameters = Column(String)  # JSON as string for tool-specific params
+    
+    # Relationship
+    user = relationship("User", back_populates="automation_runs")
 
 
 # Late binding of relationships to avoid circular dependency / definition order issues

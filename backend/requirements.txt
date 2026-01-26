@@ -14,3 +14,11 @@ pydantic-settings==2.1.0
 bcrypt==3.2.0
 cryptography==42.0.1
 email-validator
+razorpay==1.4.1
+pypdf
+openpyxl
+Pillow
+pandas
+fpdf
+qrcode
+requests

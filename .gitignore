@@ -1,0 +1,15 @@
+node_modules/
+.next/
+__pycache__/
+*.pyc
+backend/venv/
+backend/.venv/
+coverage/
+build/
+dist/
+.vscode/
+.idea/
+*.log
+postgres_data/
+n8n_data/
+redis_data/
