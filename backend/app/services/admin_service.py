@@ -168,13 +168,13 @@ class AdminService:
             db.commit()
 
             # 4. Return success with workflow details
-            # Note: n8n doesn't support direct execution via API without webhooks
-            # The admin should test this workflow manually in the n8n UI
+            # Note: The URL must be accessible by the browser (localhost), not internal Docker host.
+            public_n8n_host = os.getenv('PUBLIC_N8N_URL', 'http://localhost:5678')
             return {
                 "success": True,
                 "n8n_workflow_id": test_n8n_id,
-                "message": f"Workflow created successfully in n8n. You can test it manually at: {os.getenv('N8N_HOST', 'http://localhost:5678')}/workflow/{test_n8n_id}",
-                "workflow_url": f"{os.getenv('N8N_HOST', 'http://localhost:5678')}/workflow/{test_n8n_id}",
+                "message": f"Workflow created successfully in n8n. You can test it manually at: {public_n8n_host}/workflow/{test_n8n_id}",
+                "workflow_url": f"{public_n8n_host}/workflow/{test_n8n_id}",
                 "error": None
             }
         except Exception as e:

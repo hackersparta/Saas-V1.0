@@ -119,6 +119,18 @@ export default function AdminDashboard() {
                         >
                             📋 Manage Templates
                         </Button>
+                        <Button
+                            className="h-20 text-lg bg-indigo-600 hover:bg-indigo-700"
+                            onClick={() => router.push('/admin/ai-generator')}
+                        >
+                            ✨ AI Workflow Generator
+                        </Button>
+                        <Button
+                            className="h-20 text-lg bg-purple-600 hover:bg-purple-700"
+                            onClick={() => router.push('/admin/tools')}
+                        >
+                            🛠️ Manage Free Tools
+                        </Button>
                     </div>
                 </div>
             </div>

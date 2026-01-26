@@ -65,6 +65,9 @@ class WorkflowTemplateUpload(BaseModel):
     is_free: bool = False
     credits_per_run: int = 0
     input_schema: Optional[str] = None  # JSON string
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
 
 class WorkflowTemplateUpdate(BaseModel):
     """Schema for updating template configuration"""
@@ -74,6 +77,9 @@ class WorkflowTemplateUpdate(BaseModel):
     is_free: Optional[bool] = None
     credits_per_run: Optional[int] = None
     input_schema: Optional[str] = None  # JSON string
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
 
 class WorkflowTemplateResponse(BaseModel):
     id: UUID4
@@ -86,9 +92,12 @@ class WorkflowTemplateResponse(BaseModel):
     credits_per_run: int
     input_schema: Optional[str] = None
     is_active: bool
-    created_by: UUID4
+    created_by: Optional[UUID4] = None
     created_at: datetime
     updated_at: datetime
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -102,6 +111,9 @@ class WorkflowTemplatePublic(BaseModel):
     is_free: bool
     credits_per_run: int
     input_schema: Optional[str] = None
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    seo_keywords: Optional[str] = None
 
     class Config:
         from_attributes = True

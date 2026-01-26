@@ -154,3 +154,35 @@ async def list_n8n_workflows(
     """
     workflows = await n8n_client.list_workflows()
     return workflows
+
+@router.post("/users/{user_email}/add-credits")
+async def add_credits_to_user(
+    user_email: str,
+    credits: int,
+    admin_user: Annotated[User, Depends(get_admin_user)],
+    db: Session = Depends(get_db)
+):
+    """
+    Manually add credits to a user account.
+    Temporary endpoint for testing while Razorpay integration is being fixed.
+    """
+    from ..services.credit_ledger import record_transaction
+    
+    user = db.query(User).filter(User.email == user_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    new_balance = record_transaction(
+        user_id=user.id,
+        amount=credits,
+        description=f"Manual credit addition by admin",
+        reference_id=f"admin_add_{admin_user.id}",
+        db=db
+    )
+    
+    return {
+        "success": True,
+        "user_email": user_email,
+        "credits_added": credits,
+        "new_balance": new_balance
+    }

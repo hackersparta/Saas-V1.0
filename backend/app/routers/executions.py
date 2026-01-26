@@ -35,4 +35,13 @@ def trigger_execution(
 @router.get("/")
 def list_my_executions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # Returns history
-    return current_user.executions
+    # Returns history, sorted by most recent
+    from ..models import Execution
+    from ..services.sync_service import sync_executions_for_user
+    
+    # Sync first
+    sync_executions_for_user(current_user.id, db)
+    
+    return db.query(Execution).filter(
+        Execution.user_id == current_user.id
+    ).order_by(Execution.started_at.desc()).limit(10).all()
