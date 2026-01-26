@@ -1,10 +1,7 @@
 {
   "/admin/page": "app/admin/page.js",
-  "/marketplace/[id]/page": "app/marketplace/[id]/page.js",
-  "/admin/templates/page": "app/admin/templates/page.js",
-  "/admin/templates/[id]/edit/page": "app/admin/templates/[id]/edit/page.js",
-  "/admin/templates/import/page": "app/admin/templates/import/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
   "/marketplace/page": "app/marketplace/page.js",
-  "/admin/templates/[id]/test/page": "app/admin/templates/[id]/test/page.js"
+  "/dashboard/page": "app/dashboard/page.js",
+  "/admin/templates/page": "app/admin/templates/page.js",
+  "/admin/templates/[id]/edit/page": "app/admin/templates/[id]/edit/page.js"
 }

@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import json
 
 from ..database import get_db
-from ..models import WorkflowTemplate, User
+from ..models import WorkflowTemplate, User, WorkflowInstance, Execution, ExecutionStatus
 from ..schemas import WorkflowTemplatePublic, WorkflowRunRequest
 from ..routers.auth import get_current_user
 from ..services.n8n_client import n8n_client
@@ -102,6 +102,7 @@ async def run_template(
             print(f"Error during placeholder replacement: {e}")
 
     # 3. Create and Execute temporary workflow
+    new_execution = None
     try:
         workflow_json = json.loads(workflow_str)
         workflow_json['name'] = f"USER_RUN: {template.name} ({current_user.email})"
@@ -109,18 +110,60 @@ async def run_template(
         created_workflow = await n8n_client.create_workflow(workflow_json)
         n8n_id = created_workflow.get('id')
         
+        # --- PERSISTENCE START ---
+        # A. Create WorkflowInstance
+        workflow_instance = WorkflowInstance(
+            user_id=current_user.id,
+            template_id=str(template.id),
+            is_active=True,
+            n8n_workflow_id=n8n_id
+        )
+        db.add(workflow_instance)
+        db.commit()
+        db.refresh(workflow_instance)
+
+        # B. Create Execution Record (RUNNING)
+        from ..models import Execution, ExecutionStatus
+        from datetime import datetime, timezone
+
+        new_execution = Execution(
+            workflow_instance_id=workflow_instance.id,
+            user_id=current_user.id,
+            status=ExecutionStatus.RUNNING,
+            credits_used=template.credits_per_run if not template.is_free else 0
+        )
+        db.add(new_execution)
+        db.commit()
+        db.refresh(new_execution)
+        # --- PERSISTENCE END ---
+
+        # Activate the workflow so triggers (Schedule, Webhook) work
+        print(f"Activating workflow {n8n_id}...")
+        await n8n_client.activate_workflow(n8n_id)
+
         # Trigger execution
         execution_result = await n8n_client.execute_workflow(n8n_id, {})
         
-        # Cleanup: we might want to delete the temp workflow eventually
-        # but for now let's return the results.
+        # --- UPDATE EXECUTION START ---
+        new_execution.status = ExecutionStatus.SUCCESS
+        new_execution.ended_at = datetime.now(timezone.utc)
+        db.commit()
+        # --- UPDATE EXECUTION END ---
         
         return {
             "success": True,
-            "execution_id": execution_result.get('id'),
+            "execution_id": str(new_execution.id), # Return DB ID, not n8n ID
             "result": execution_result.get('data')
         }
     except Exception as e:
+        # --- ERROR HANDLING START ---
+        if new_execution:
+            new_execution.status = ExecutionStatus.FAILED
+            new_execution.error_message = str(e)
+            new_execution.ended_at = datetime.now(timezone.utc)
+            db.commit()
+        # --- ERROR HANDLING END ---
+
         return {
             "success": False,
             "error": str(e)

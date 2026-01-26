@@ -12,15 +12,23 @@ export default function TemplateList() {
 
     const loadTemplates = async () => {
         const token = localStorage.getItem('token');
+
         try {
             const res = await fetch('http://localhost:8000/admin/templates', {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            if (!res.ok) throw new Error('Failed to fetch');
+
+            if (!res.ok) {
+                const errorText = await res.text();
+                // console.error('Error response:', errorText); // Keeping error log if needed, or removing as requested? User said "unrequired line of code eg;(console.logs, etcccc)". console.error is usually kept.
+                console.error('Error response:', errorText);
+                throw new Error('Failed to fetch');
+            }
             const data = await res.json();
             setTemplates(data);
         } catch (error) {
             console.error('Error loading templates:', error);
+            alert('Failed to load templates. Check console for details.');
         } finally {
             setLoading(false);
         }
