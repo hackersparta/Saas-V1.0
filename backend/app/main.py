@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     # Verify n8n connection
     try:
         from .services.n8n_client import n8n_client
-        await n8n_client.verify_connection()
+        n8n_client.verify_connection()  # Now synchronous
     except Exception as e:
         print(f"❌ n8n verification failed: {str(e)}")
     yield

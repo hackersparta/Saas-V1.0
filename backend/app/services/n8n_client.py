@@ -1,5 +1,5 @@
 # backend/app/services/n8n_client.py
-import httpx
+import requests
 import json
 import os
 from uuid import uuid4
@@ -172,40 +172,37 @@ class N8nClient:
             except httpx.HTTPError as e:
                 raise HTTPException(status_code=500, detail=f"Failed to fetch workflow: {str(e)}")
 
-    async def list_workflows(self):
+    def list_workflows(self):  # Changed to sync function
         """
         List all workflows in n8n instance.
         """
-        async with httpx.AsyncClient() as client:
-            try:
-                headers = self._get_headers(include_content_type=False)  # Don't send Content-Type for GET
-                auth = self._get_auth()
-                url = f"{self.base_url}/api/v1/workflows"
-                
-                # DIAGNOSTIC LOGGING
-                print(f"🔍 DIAGNOSTIC - Listing workflows")
-                print(f"  URL: {url}")
-                print(f"  Headers: {headers}")
-                print(f"  Auth: {auth}")
-                print(f"  API Key length: {len(self.api_key) if self.api_key else 0}")
-                print(f"  API Key first 10 chars: {self.api_key[:10] if self.api_key else 'None'}...")
-                print(f"  API Key last 10 chars: ...{self.api_key[-10:] if self.api_key else 'None'}")
-                
-                # Only pass auth if it's actually set (not None)
-                request_kwargs = {"url": url, "headers": headers}
-                if auth is not None:
-                    request_kwargs["auth"] = auth
-                
-                response = await client.get(**request_kwargs)
-
-                
-                print(f"  Response status: {response.status_code}")
-                print(f"  Response headers: {dict(response.headers)}")
-                
-                response.raise_for_status()
-                return response.json()
-            except httpx.HTTPError as e:
-                raise HTTPException(status_code=500, detail=f"Failed to list workflows: {str(e)}")
+        try:
+            headers = self._get_headers(include_content_type=False)  # Don't send Content-Type for GET
+            auth = self._get_auth()
+            url = f"{self.base_url}/api/v1/workflows"
+            
+            # DIAGNOSTIC LOGGING
+            print(f"🔍 DIAGNOSTIC - Listing workflows")
+            print(f"  URL: {url}")
+            print(f"  Headers: {headers}")
+            print(f"  Auth: {auth}")
+            print(f"  API Key length: {len(self.api_key) if self.api_key else 0}")
+            print(f"  API Key first 10 chars: {self.api_key[:10] if self.api_key else 'None'}...")
+            print(f"  API Key last 10 chars: ...{self.api_key[-10:] if self.api_key else 'None'}")
+            
+            # Use requests library instead of httpx
+            if auth is not None:
+                response = requests.get(url, headers=headers, auth=auth, timeout=30)
+            else:
+                response = requests.get(url, headers=headers, timeout=30)
+            
+            print(f"  Response status: {response.status_code}")
+            print(f"  Response headers: {dict(response.headers)}")
+            
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException as e:
+            raise HTTPException(status_code=500, detail=f"Failed to list workflows: {str(e)}")
 
     async def execute_workflow(self, workflow_id: str, data: dict = None):
         """
@@ -242,7 +239,7 @@ class N8nClient:
             except httpx.HTTPError as e:
                 raise HTTPException(status_code=500, detail=f"Failed to get execution: {str(e)}")
 
-    async def verify_connection(self):
+    def verify_connection(self):  # Changed to sync function
         """
         Quick check to see if we can talk to n8n.
         """
@@ -259,7 +256,7 @@ class N8nClient:
             print(f"Verifying n8n connection to {self.base_url}...")
             print(f"Auth method(s): {' + '.join(auth_info)}")
             
-            result = await self.list_workflows()
+            result = self.list_workflows()  # Now synchronous
             workflows = result.get('data', []) if isinstance(result, dict) else result
             print(f"✅ n8n connection VERIFIED. Found {len(workflows)} workflows.")
             return True
