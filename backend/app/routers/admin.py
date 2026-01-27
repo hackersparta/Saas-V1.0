@@ -24,7 +24,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 class GenerateRequest(BaseModel):
     prompt: str
 
-@router.post("/generate-template")
+@router.post("/templates/generate")
 async def generate_template(request: GenerateRequest, admin_user: Annotated[User, Depends(get_admin_user)]):
     """
     Generate an n8n workflow from a prompt using AI.
@@ -35,7 +35,7 @@ async def generate_template(request: GenerateRequest, admin_user: Annotated[User
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/templates/upload", response_model=WorkflowTemplateResponse)
+@router.post("/templates/import", response_model=WorkflowTemplateResponse)
 async def upload_workflow_template(
     upload: WorkflowTemplateUpload,
     admin_user: Annotated[User, Depends(get_admin_user)],
@@ -59,13 +59,13 @@ async def upload_workflow_template(
     return template
 
 @router.get("/templates", response_model=List[WorkflowTemplateResponse])
+@router.get("/stats", response_model=List[WorkflowTemplateResponse])
 async def list_all_templates(
     admin_user: Annotated[User, Depends(get_admin_user)],
     db: Session = Depends(get_db)
 ):
     """
-    List all templates (including inactive ones).
-    Admin only endpoint.
+    List all templates (including inactive ones). Use /stats alias for the dashboard.
     """
     templates = db.query(WorkflowTemplate).all()
     return templates
