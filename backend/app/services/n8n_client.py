@@ -173,11 +173,28 @@ class N8nClient:
         """
         async with httpx.AsyncClient() as client:
             try:
+                headers = self._get_headers()
+                auth = self._get_auth()
+                url = f"{self.base_url}/api/v1/workflows"
+                
+                # DIAGNOSTIC LOGGING
+                print(f"🔍 DIAGNOSTIC - Listing workflows")
+                print(f"  URL: {url}")
+                print(f"  Headers: {headers}")
+                print(f"  Auth: {auth}")
+                print(f"  API Key length: {len(self.api_key) if self.api_key else 0}")
+                print(f"  API Key first 10 chars: {self.api_key[:10] if self.api_key else 'None'}...")
+                print(f"  API Key last 10 chars: ...{self.api_key[-10:] if self.api_key else 'None'}")
+                
                 response = await client.get(
-                    f"{self.base_url}/api/v1/workflows",
-                    auth=self._get_auth(),
-                    headers=self._get_headers()
+                    url,
+                    auth=auth,
+                    headers=headers
                 )
+                
+                print(f"  Response status: {response.status_code}")
+                print(f"  Response headers: {dict(response.headers)}")
+                
                 response.raise_for_status()
                 return response.json()
             except httpx.HTTPError as e:
