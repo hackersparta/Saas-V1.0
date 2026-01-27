@@ -20,6 +20,7 @@ class N8nClient:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["X-N8N-API-KEY"] = self.api_key
+            headers["n8n-api-key"] = self.api_key  # Some versions prefer lowercase
         return headers
 
     def _get_auth(self):
@@ -207,5 +208,19 @@ class N8nClient:
                 return response.json()
             except httpx.HTTPError as e:
                 raise HTTPException(status_code=500, detail=f"Failed to get execution: {str(e)}")
+
+    async def verify_connection(self):
+        """
+        Quick check to see if we can talk to n8n.
+        """
+        try:
+            auth_type = "API Key" if self.api_key else "Basic Auth"
+            print(f"Verifying n8n connection to {self.base_url} using {auth_type}...")
+            result = await self.list_workflows()
+            print(f"n8n connection VERIFIED. Found {len(result.get('data', []))} workflows.")
+            return True
+        except Exception as e:
+            print(f"n8n connection FAILED: {str(e)}")
+            return False
 
 n8n_client = N8nClient()

@@ -16,6 +16,13 @@ async def lifespan(app: FastAPI):
         print("✅ Database tables created successfully.")
     except Exception as e:
         print(f"❌ Database initialization failed: {str(e)}")
+    
+    # Verify n8n connection
+    try:
+        from .services.n8n_client import n8n_client
+        await n8n_client.verify_connection()
+    except Exception as e:
+        print(f"❌ n8n verification failed: {str(e)}")
     yield
     # Shutdown
     print("👋 System Shutdown")
