@@ -19,11 +19,9 @@ class N8nClient:
     def _get_headers(self):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
-            # Use multiple common header keys to be safe
+            # Use ONLY the standard n8n header. 
+            # Sending multiple auth headers (like Authorization: Bearer) can cause "invalid signature" errors.
             headers["X-N8N-API-KEY"] = self.api_key
-            headers["n8n-api-key"] = self.api_key
-            # Add Bearer fallback - some n8n versions/proxies prefer this
-            headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
     def _get_auth(self):
@@ -227,12 +225,20 @@ class N8nClient:
         try:
             auth_info = []
             if self.api_key:
-                auth_info.append(f"API Key (Length: {len(self.api_key)}, Starts with: {self.api_key[:4]}...)")
+                is_jwt = self.api_key.startswith("eyJ")
+                is_n8n_format = self.api_key.startswith("n8n_api_")
+                
+                format_status = "OK" if is_n8n_format else ("SUSPECT (JWT detected)" if is_jwt else "SUSPECT (Unknown format)")
+                auth_info.append(f"API Key (Length: {len(self.api_key)}, Format: {format_status})")
+            
             if N8N_BASIC_AUTH_USER:
                 auth_info.append(f"Basic Auth (User: {N8N_BASIC_AUTH_USER})")
             
             print(f"Verifying n8n connection to {self.base_url}...")
             print(f"Auth method(s): {' + '.join(auth_info)}")
+            
+            if self.api_key and not self.api_key.startswith("n8n_api_"):
+                print("⚠️ WARNING: n8n API Key usually starts with 'n8n_api_'. Please verify you are using a Public API Key, not a session token.")
             
             result = await self.list_workflows()
             workflows = result.get('data', []) if isinstance(result, dict) else result
