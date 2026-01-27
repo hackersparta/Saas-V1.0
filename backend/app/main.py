@@ -17,10 +17,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="FlowSaaS API", version="0.1.0", lifespan=lifespan)
 
-# Configure CORS to allow frontend requests from localhost:3000
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # Next.js dev server origin
+    allow_origins=["*"],  # Allow all origins for the test launch
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
