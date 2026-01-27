@@ -169,5 +169,5 @@ async def list_n8n_workflows(
     List all workflows in our n8n instance.
     Useful for debugging.
     """
-    workflows = await n8n_client.list_workflows()
+    workflows = n8n_client.list_workflows()
     return workflows

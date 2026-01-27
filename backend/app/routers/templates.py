@@ -88,7 +88,7 @@ async def run_template(
                             cred_data_key = "accessToken"
                         
                         print(f"User Run: Creating credential for {cred_type}...")
-                        cred = await n8n_client.create_credential(
+                        cred = n8n_client.create_credential(
                             name=f"USER_CRED_{current_user.email}_{uuid4().hex[:4]}",
                             credential_type=cred_type,
                             data={cred_data_key: val}
@@ -106,11 +106,13 @@ async def run_template(
         workflow_json = json.loads(workflow_str)
         workflow_json['name'] = f"USER_RUN: {template.name} ({current_user.email})"
         
-        created_workflow = await n8n_client.create_workflow(workflow_json)
+        workflow_json['name'] = f"USER_RUN: {template.name} ({current_user.email})"
+        
+        created_workflow = n8n_client.create_workflow(workflow_json)
         n8n_id = created_workflow.get('id')
         
         # Trigger execution
-        execution_result = await n8n_client.execute_workflow(n8n_id, {})
+        execution_result = n8n_client.execute_workflow(n8n_id, {})
         
         # Cleanup: we might want to delete the temp workflow eventually
         # but for now let's return the results.

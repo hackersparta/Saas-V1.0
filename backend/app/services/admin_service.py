@@ -138,7 +138,7 @@ class AdminService:
                                 cred_data_key = "accessToken"
                             
                             print(f"Creating credential for {cred_type}...")
-                            cred = await n8n_client.create_credential(
+                            cred = n8n_client.create_credential(
                                 name=f"TEMP_CRED_{template.name}_{uuid4().hex[:4]}",
                                 credential_type=cred_type,
                                 data={cred_data_key: val}
@@ -160,7 +160,7 @@ class AdminService:
             # Add a prefix to distinguish in n8n UI
             workflow_json['name'] = f"TEST_RUN: {template.name}"
             
-            created_workflow = await n8n_client.create_workflow(workflow_json)
+            created_workflow = n8n_client.create_workflow(workflow_json)
             test_n8n_id = created_workflow.get('id')
             
             # If this is the first successful test run, we can also link it to the template
