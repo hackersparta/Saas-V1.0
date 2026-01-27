@@ -16,7 +16,8 @@ export default function Dashboard() {
             return;
         }
 
-        fetch('http://localhost:8000/auth/me', {
+        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        fetch(`${API_URL}/executions/me`, {
             headers: { 'Authorization': `Bearer ${token}` }
         })
             .then(res => {

@@ -95,7 +95,8 @@ export default function ImportTemplate() {
         const token = localStorage.getItem('token');
 
         try {
-            const res = await fetch('http://localhost:8000/admin/templates/upload', {
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            const res = await fetch(`${API_URL}/admin/templates/import`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,

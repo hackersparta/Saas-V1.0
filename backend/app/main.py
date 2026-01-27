@@ -1,30 +1,48 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import time
 from .routers import auth, executions, admin, templates
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: Initialize database tables
-    print("System Startup: Initializing services...")
+    print("🚀 System Startup: Initializing services...")
     from .database import engine, Base
     from .models import User, WorkflowInstance, RateLimit, Execution, CreditTransaction, UserCredential, WorkflowTemplate
-    print("Creating database tables...")
-    Base.metadata.create_all(bind=engine)
+    print("📦 Creating database tables...")
+    try:
+        Base.metadata.create_all(bind=engine)
+        print("✅ Database tables created successfully.")
+    except Exception as e:
+        print(f"❌ Database initialization failed: {str(e)}")
     yield
     # Shutdown
-    print("System Shutdown")
+    print("👋 System Shutdown")
 
 app = FastAPI(title="FlowSaaS API", version="0.1.0", lifespan=lifespan)
 
-# Configure CORS to allow frontend requests from localhost:3000
+# CORS Configuration
+# Use regex to allow all Vercel subdomains and local development
+# This is compatible with allow_credentials=True
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # Next.js dev server origin
+    allow_origin_regex=r"https://.*\.vercel\.app|http://localhost:3000",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
+
+# Logging Middleware to help debug CORS and 400 errors
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    origin = request.headers.get("origin")
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = (time.time() - start_time) * 1000
+    print(f"📝 {request.method} {request.url.path} - Status: {response.status_code} - Origin: {origin} - {process_time:.2f}ms")
+    return response
 
 # Include API routers
 app.include_router(auth.router)

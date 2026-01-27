@@ -17,9 +17,9 @@ export default function SignupPage() {
         e.preventDefault();
         setLoading(true);
         setError('');
-
         try {
             const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            console.log('🚀 Signup attempt with API_URL:', API_URL);
             const res = await fetch(`${API_URL}/auth/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

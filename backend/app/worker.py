@@ -1,15 +1,26 @@
-# backend/app/worker.py
 import os
-from celery import Celery
 import time
+import ssl
+from celery import Celery
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+
+# Auto-fix for Upstash/SSL environments
+if "upstash.io" in REDIS_URL and not REDIS_URL.startswith("rediss://"):
+    REDIS_URL = REDIS_URL.replace("redis://", "rediss://")
 
 celery_app = Celery(
     "flowsaas_worker",
     broker=REDIS_URL,
     backend=REDIS_URL
 )
+
+# Essential SSL configuration for cloud Redis (Upstash)
+if REDIS_URL.startswith("rediss://"):
+    celery_app.conf.update(
+        broker_use_ssl={'ssl_cert_reqs': ssl.CERT_NONE},
+        redis_backend_use_ssl={'ssl_cert_reqs': ssl.CERT_NONE},
+    )
 
 celery_app.conf.update(
     task_serializer="json",

@@ -22,7 +22,8 @@ export default function TemplateDetail() {
     useEffect(() => {
         const loadTemplate = async () => {
             try {
-                const res = await fetch(`http://localhost:8000/templates/${id}`);
+                const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+                const res = await fetch(`${API_URL}/templates/${id}`);
                 if (!res.ok) throw new Error('Template not found');
                 const data = await res.json();
                 setTemplate(data);
@@ -63,7 +64,8 @@ export default function TemplateDetail() {
         }
 
         try {
-            const res = await fetch(`http://localhost:8000/templates/${id}/run`, {
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            const res = await fetch(`${API_URL}/executions/run/${id}`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
