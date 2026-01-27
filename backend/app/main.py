@@ -23,29 +23,25 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="FlowSaaS API", version="0.1.0", lifespan=lifespan)
 
 # CORS Configuration
-# Note: allow_origins=["*"] is NOT compatible with allow_credentials=True in Starlette/FastAPI
-allowed_origins = [
-    "http://localhost:3000",
-    "https://saas-v1-0.vercel.app",
-    "https://saas-v1-0-nirmals-projects-24be2a9d.vercel.app",
-    "https://saas-v1-0-git-main-nirmals-projects-24be2a9d.vercel.app"
-]
-
+# Use regex to allow all Vercel subdomains and local development
+# This is compatible with allow_credentials=True
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app|http://localhost:3000",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
-# Logging Middleware to help debug 400 errors in Render logs
+# Logging Middleware to help debug CORS and 400 errors
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
+    origin = request.headers.get("origin")
     start_time = time.time()
     response = await call_next(request)
     process_time = (time.time() - start_time) * 1000
-    print(f"📝 {request.method} {request.url.path} - Status: {response.status_code} - Completed in {process_time:.2f}ms")
+    print(f"📝 {request.method} {request.url.path} - Status: {response.status_code} - Origin: {origin} - {process_time:.2f}ms")
     return response
 
 # Include API routers
