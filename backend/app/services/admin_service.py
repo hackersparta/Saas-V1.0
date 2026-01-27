@@ -11,6 +11,36 @@ from .n8n_client import n8n_client
 class AdminService:
     """Service for admin workflow template management"""
     
+    
+    # Mapping of user-friendly names to n8n credential types
+    # This avoids 400 Bad Request errors when creating credentials
+    CREDENTIAL_TYPE_MAP = {
+        "openai": "openAiApi",
+        "chatgpt": "openAiApi",
+        "slack": "slackApi",
+        "telegram": "telegramApi",
+        "google sheets": "googleSheetsOAuth2Api",
+        "gmail": "gmailOAuth2",
+        "postgres": "postgres",
+        "mysql": "mySql",
+        "hubspot": "hubspotDeveloperApi",
+        "notion": "notionApi",
+        "airtable": "airtableApi",
+        "discord": "discordApi",
+        "github": "githubApi",
+        "stripe": "stripeApi",
+        "aws": "aws",
+        "s3": "aws",
+        "twitter": "twitterOAuth2Api", 
+        "x": "twitterOAuth2Api",
+        "facebook": "facebookGraphApi",
+        "instagram": "instagramGraphApi",
+        "zoho": "zohoCrmOAuth2Api",
+        "shopify": "shopifyAccessTokenApi",
+        "mailchimp": "mailchimpOAuth2Api",
+        "sendgrid": "sendGridApi"
+    }
+
     async def create_template_from_json(
         self, 
         db: Session, 
@@ -131,18 +161,42 @@ class AdminService:
                             # e.g. "telegramApi", "deepSeekApi"
                             # We also need to know the 'key' n8n expects (usually 'apiKey' or 'accessToken')
                             
-                            cred_type = label # Admin should set label to n8n cred type or we add a field
-                            # Common mappings
-                            cred_data_key = "apiKey"
-                            if "telegram" in cred_type.lower():
-                                cred_data_key = "accessToken"
+                            # Determine n8n credential type
+                            # 1. Try exact match
+                            n8n_cred_type = label
                             
-                            print(f"Creating credential for {cred_type}...")
-                            cred = n8n_client.create_credential(
-                                name=f"TEMP_CRED_{template.name}_{uuid4().hex[:4]}",
-                                credential_type=cred_type,
-                                data={cred_data_key: val}
-                            )
+                            # 2. Try mapping (insensitive)
+                            for key, value in self.CREDENTIAL_TYPE_MAP.items():
+                                if key in label.lower():
+                                    n8n_cred_type = value
+                                    break
+                            
+                            print(f"Mapped credential '{label}' -> '{n8n_cred_type}'")
+
+                            # Determine data key (usually apiKey, accessToken)
+                            cred_data_key = "apiKey"
+                            if "telegram" in n8n_cred_type.lower() or "slack" in n8n_cred_type.lower():
+                                cred_data_key = "accessToken"
+                            elif "google" in n8n_cred_type.lower():
+                                # OAuth types technically require more data, but basic API keys use 'apiKey'
+                                # or specific fields. For now default to apiKey unless known otherwise
+                                pass
+                            
+                            print(f"Creating credential for {n8n_cred_type}...")
+                            try:
+                                cred = n8n_client.create_credential(
+                                    name=f"TEMP_CRED_{template.name}_{uuid4().hex[:4]}",
+                                    credential_type=n8n_cred_type,
+                                    data={cred_data_key: val}
+                                )
+                                val = cred.get('id')
+                                print(f"Credential created with ID: {val}")
+                            except HTTPException as e:
+                                print(f"Failed to create credential: {e.detail}")
+                                # Fallback: Don't fail the whole test run, just warn
+                                # The workflow might fail in n8n, but at least we tried
+                                raise HTTPException(status_code=400, detail=f"Failed to create credential '{label}'. n8n Error: {e.detail}")
+
                             val = cred.get('id')
                             print(f"Credential created with ID: {val}")
 
