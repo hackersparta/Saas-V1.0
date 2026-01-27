@@ -18,6 +18,9 @@ class N8nClient:
     
     def _get_headers(self, include_content_type=True):
         headers = {}
+        # Match curl's default headers to avoid Cloudflare WAF blocking
+        headers["User-Agent"] = "curl/8.0.0"  # Pretend to be curl
+        headers["Accept"] = "*/*"
         if include_content_type:
             headers["Content-Type"] = "application/json"
         if self.api_key:
