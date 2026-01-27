@@ -17,7 +17,7 @@ class User(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String, unique=True, index=True)
     hashed_password = Column(String)
-    credits_balance = Column(Integer, default=0)
+    credits_balance = Column(Integer, default=100)  # Give new users some credits to start
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
 
