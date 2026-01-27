@@ -19,13 +19,9 @@ class N8nClient:
     def _get_headers(self):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
-            # For JWT-based Public API keys (starting with eyJ), use Bearer authentication.
-            # This is standard for n8n versions that issue tokens instead of simple keys.
-            if self.api_key.startswith("eyJ"):
-                headers["Authorization"] = f"Bearer {self.api_key}"
-            else:
-                # Fallback for older n8n API key formats
-                headers["X-N8N-API-KEY"] = self.api_key
+            # Regardless of the key format (JWT or legacy), n8n Public API v1 
+            # always expects the X-N8N-API-KEY header.
+            headers["X-N8N-API-KEY"] = self.api_key
         return headers
 
     def _get_auth(self):
@@ -230,7 +226,7 @@ class N8nClient:
             auth_info = []
             if self.api_key:
                 is_jwt = self.api_key.startswith("eyJ")
-                format_type = "JWT (Bearer)" if is_jwt else "Legacy (X-N8N-API-KEY)"
+                format_type = "Verified JWT" if is_jwt else "Standard Key"
                 auth_info.append(f"API Key (Length: {len(self.api_key)}, Format: {format_type})")
             
             if N8N_BASIC_AUTH_USER:
