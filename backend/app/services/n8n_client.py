@@ -5,10 +5,10 @@ import os
 from uuid import uuid4
 from fastapi import HTTPException
 
-N8N_HOST = os.getenv("N8N_HOST", "http://host.docker.internal:5678")
-N8N_API_KEY = os.getenv("N8N_API_KEY", "")
-N8N_BASIC_AUTH_USER = os.getenv("N8N_USER", "admin")
-N8N_BASIC_AUTH_PASS = os.getenv("N8N_PASSWORD", "password")
+N8N_HOST = os.getenv("N8N_HOST", "http://host.docker.internal:5678").rstrip("/")
+N8N_API_KEY = os.getenv("N8N_API_KEY", "").strip()
+N8N_BASIC_AUTH_USER = os.getenv("N8N_USER", "admin").strip()
+N8N_BASIC_AUTH_PASS = os.getenv("N8N_PASSWORD", "password").strip()
 
 class N8nClient:
     def __init__(self):
@@ -17,7 +17,7 @@ class N8nClient:
         self.auth = (N8N_BASIC_AUTH_USER, N8N_BASIC_AUTH_PASS)
     
     def _get_headers(self):
-        headers = {}
+        headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["X-N8N-API-KEY"] = self.api_key
         return headers
@@ -135,7 +135,11 @@ class N8nClient:
                 response.raise_for_status()
                 return response.json() # Returns dict with "id"
             except httpx.HTTPError as e:
-                raise HTTPException(status_code=500, detail=f"n8n credential creation failed: {str(e)}")
+                error_detail = "Unknown error"
+                if hasattr(e, 'response') and e.response is not None:
+                     error_detail = e.response.text
+                print(f"n8n credential error: {error_detail}")
+                raise HTTPException(status_code=500, detail=f"n8n credential creation failed: {str(e)} | Details: {error_detail}")
 
     async def get_workflow(self, workflow_id: str):
         """

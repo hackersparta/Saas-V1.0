@@ -148,8 +148,10 @@ class AdminService:
 
                         # Global replacement in the JSON string
                         workflow_str = workflow_str.replace(placeholder, str(val))
-            except Exception as e:
-                print(f"Error during placeholder replacement: {e}")
+                except HTTPException:
+                    raise
+                except Exception as e:
+                    print(f"Error during placeholder replacement: {e}")
 
         # 3. Create a temporary test workflow in n8n
         # We always create a fresh one for testing to ensure latest config is used
