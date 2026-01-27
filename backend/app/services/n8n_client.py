@@ -188,11 +188,13 @@ class N8nClient:
                 print(f"  API Key first 10 chars: {self.api_key[:10] if self.api_key else 'None'}...")
                 print(f"  API Key last 10 chars: ...{self.api_key[-10:] if self.api_key else 'None'}")
                 
-                response = await client.get(
-                    url,
-                    auth=auth,
-                    headers=headers
-                )
+                # Only pass auth if it's actually set (not None)
+                request_kwargs = {"url": url, "headers": headers}
+                if auth is not None:
+                    request_kwargs["auth"] = auth
+                
+                response = await client.get(**request_kwargs)
+
                 
                 print(f"  Response status: {response.status_code}")
                 print(f"  Response headers: {dict(response.headers)}")
