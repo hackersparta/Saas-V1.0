@@ -30,7 +30,8 @@ export function TemplateGrid() {
             try {
                 // Using localhost:8000 directly for now as per admin example
                 // In prod, this should use an env var or proxy
-                const res = await fetch('http://localhost:8000/templates')
+                const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+                const res = await fetch(`${API_URL}/templates`);
                 if (res.ok) {
                     const data = await res.json()
                     // Filter or slice to show only a few if too many

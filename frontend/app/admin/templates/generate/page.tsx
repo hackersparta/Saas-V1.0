@@ -20,7 +20,8 @@ export default function AIArchitectPage() {
 
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch('http://localhost:8000/admin/generate-template', {
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            const res = await fetch(`${API_URL}/admin/templates/generate`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
