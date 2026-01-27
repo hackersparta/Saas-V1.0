@@ -19,14 +19,17 @@ class N8nClient:
     def _get_headers(self):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
+            # Use multiple common header keys to be safe
             headers["X-N8N-API-KEY"] = self.api_key
-            headers["n8n-api-key"] = self.api_key  # Some versions prefer lowercase
+            headers["n8n-api-key"] = self.api_key
         return headers
 
     def _get_auth(self):
-        if self.api_key:
-            return None
-        return self.auth
+        # Always return Basic Auth if configured, even if API Key is present.
+        # n8n requires Basic Auth in addition to the API key if it's enabled on the instance.
+        if N8N_BASIC_AUTH_USER and N8N_BASIC_AUTH_PASS:
+            return self.auth
+        return None
 
     async def create_workflow(self, workflow_json: dict):
         """
@@ -214,13 +217,21 @@ class N8nClient:
         Quick check to see if we can talk to n8n.
         """
         try:
-            auth_type = "API Key" if self.api_key else "Basic Auth"
-            print(f"Verifying n8n connection to {self.base_url} using {auth_type}...")
+            auth_info = []
+            if self.api_key:
+                auth_info.append(f"API Key (Length: {len(self.api_key)}, Starts with: {self.api_key[:4]}...)")
+            if N8N_BASIC_AUTH_USER:
+                auth_info.append(f"Basic Auth (User: {N8N_BASIC_AUTH_USER})")
+            
+            print(f"Verifying n8n connection to {self.base_url}...")
+            print(f"Auth method(s): {' + '.join(auth_info)}")
+            
             result = await self.list_workflows()
-            print(f"n8n connection VERIFIED. Found {len(result.get('data', []))} workflows.")
+            workflows = result.get('data', []) if isinstance(result, dict) else result
+            print(f"✅ n8n connection VERIFIED. Found {len(workflows)} workflows.")
             return True
         except Exception as e:
-            print(f"n8n connection FAILED: {str(e)}")
+            print(f"❌ n8n connection FAILED: {str(e)}")
             return False
 
 n8n_client = N8nClient()
