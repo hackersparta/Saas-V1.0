@@ -16,8 +16,10 @@ class N8nClient:
         self.api_key = N8N_API_KEY
         self.auth = (N8N_BASIC_AUTH_USER, N8N_BASIC_AUTH_PASS)
     
-    def _get_headers(self):
-        headers = {"Content-Type": "application/json"}
+    def _get_headers(self, include_content_type=True):
+        headers = {}
+        if include_content_type:
+            headers["Content-Type"] = "application/json"
         if self.api_key:
             # Regardless of the key format (JWT or legacy), n8n Public API v1 
             # always expects the X-N8N-API-KEY header.
@@ -173,7 +175,7 @@ class N8nClient:
         """
         async with httpx.AsyncClient() as client:
             try:
-                headers = self._get_headers()
+                headers = self._get_headers(include_content_type=False)  # Don't send Content-Type for GET
                 auth = self._get_auth()
                 url = f"{self.base_url}/api/v1/workflows"
                 
