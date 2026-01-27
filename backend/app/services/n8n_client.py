@@ -5,10 +5,10 @@ import os
 from uuid import uuid4
 from fastapi import HTTPException
 
-N8N_HOST = os.getenv("N8N_HOST", "http://host.docker.internal:5678").rstrip("/")
+N8N_HOST = os.getenv("N8N_HOST", "http://host.docker.internal:5678").rstrip("/").replace("/api/v1", "")
 N8N_API_KEY = os.getenv("N8N_API_KEY", "").strip()
-N8N_BASIC_AUTH_USER = os.getenv("N8N_USER", "admin").strip()
-N8N_BASIC_AUTH_PASS = os.getenv("N8N_PASSWORD", "password").strip()
+N8N_BASIC_AUTH_USER = os.getenv("N8N_USER", "").strip()
+N8N_BASIC_AUTH_PASS = os.getenv("N8N_PASSWORD", "").strip()
 
 class N8nClient:
     def __init__(self):
@@ -22,11 +22,16 @@ class N8nClient:
             # Use multiple common header keys to be safe
             headers["X-N8N-API-KEY"] = self.api_key
             headers["n8n-api-key"] = self.api_key
+            # Add Bearer fallback - some n8n versions/proxies prefer this
+            headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
     def _get_auth(self):
-        # Always return Basic Auth if configured, even if API Key is present.
-        # n8n requires Basic Auth in addition to the API key if it's enabled on the instance.
+        # EXCLUSIVE AUTHENTICATION:
+        # If an API Key is present, we MUST NOT send the Basic Auth headers.
+        # Sending both simultaneously is a common cause of 401 "invalid signature" errors in n8n.
+        if self.api_key:
+            return None
         if N8N_BASIC_AUTH_USER and N8N_BASIC_AUTH_PASS:
             return self.auth
         return None
@@ -97,9 +102,12 @@ class N8nClient:
                 return result
             except httpx.HTTPError as e:
                 error_detail = "Unknown error"
+                response_headers = {}
                 if hasattr(e, 'response') and e.response is not None:
                      error_detail = e.response.text
+                     response_headers = dict(e.response.headers)
                 print(f"n8n logic error: {error_detail}")
+                print(f"n8n response headers: {json.dumps(response_headers, indent=2)}")
                 raise HTTPException(status_code=500, detail=f"n8n interaction failed: {str(e)} | Details: {error_detail}")
 
     async def activate_workflow(self, workflow_id: str):
