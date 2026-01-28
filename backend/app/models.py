@@ -134,6 +134,7 @@ class FreeTool(Base):
     input_type = Column(String)  # file, text, image, video, none
     output_type = Column(String)  # file, text, json, image, video
     python_code = Column(String)  # The actual tool implementation
+    input_schema = Column(String, nullable=True)  # JSON schema for user inputs
     is_active = Column(Boolean, default=False)
     usage_count = Column(Integer, default=0)
     

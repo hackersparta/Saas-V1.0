@@ -13,6 +13,7 @@ interface Tool {
     icon: string;
     input_type: string;
     output_type: string;
+    input_schema?: string;
     usage_count: number;
     content_json?: string;
 }
@@ -35,19 +36,35 @@ export default function ToolClient({ slug }: ToolClientProps) {
             .then(res => res.json())
             .then(data => {
                 setTool(data);
-                // Initialize default values for dynamic inputs if any
-                if (data.content_json) {
+
+                // Initialize default values
+                const defaults: any = {};
+
+                // 1. Try input_schema (new structured AI generated)
+                if (data.input_schema) {
                     try {
-                        const content = JSON.parse(data.content_json);
-                        if (content.inputs) {
-                            const defaults: any = {};
-                            content.inputs.forEach((i: any) => {
-                                if (i.defaultValue) defaults[i.name] = i.defaultValue;
+                        const schema = JSON.parse(data.input_schema);
+                        if (Array.isArray(schema)) {
+                            schema.forEach((field: any) => {
+                                if (field.default !== undefined) defaults[field.name] = field.default;
                             });
-                            setInputData(defaults);
                         }
                     } catch (e) { }
                 }
+
+                // 2. Try content_json (legacy manual/workflow tools)
+                if (data.content_json && Object.keys(defaults).length === 0) {
+                    try {
+                        const content = JSON.parse(data.content_json);
+                        if (content.inputs) {
+                            content.inputs.forEach((i: any) => {
+                                if (i.defaultValue) defaults[i.name] = i.defaultValue;
+                            });
+                        }
+                    } catch (e) { }
+                }
+
+                setInputData(defaults);
             })
             .catch(err => console.error('Failed to load tool:', err));
     }, [slug]);
@@ -59,34 +76,41 @@ export default function ToolClient({ slug }: ToolClientProps) {
 
         try {
             let response;
+            const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-            // Detect if we have a file input
-            const fileKey = Object.keys(inputData).find(k => inputData[k] instanceof File);
+            // Detect if we have file inputs
+            const hasFiles = Object.values(inputData).some(v => v instanceof File || (Array.isArray(v) && v[0] instanceof File));
 
-            if (fileKey) {
+            if (hasFiles) {
                 const formData = new FormData();
-                formData.append('file', inputData[fileKey]);
 
-                // Append other fields as text
+                // For backend compatibility, find the first file and name it 'file'
+                // ONLY for legacy tools (no input_schema)
+                let fileAppended = false;
                 Object.keys(inputData).forEach(k => {
-                    if (k !== fileKey) {
-                        formData.append(k, String(inputData[k]));
+                    const val = inputData[k];
+                    if (val instanceof File) {
+                        if (!fileAppended && !tool.input_schema) {
+                            formData.append('file', val);
+                            fileAppended = true;
+                        } else {
+                            formData.append(k, val);
+                        }
+                    } else if (val !== undefined && val !== null) {
+                        formData.append(k, String(val));
                     }
                 });
 
-                response = await fetch(`http://localhost:8000/tools/${slug}/execute-file`, {
+                response = await fetch(`${apiBase}/tools/${slug}/execute-file`, {
                     method: 'POST',
                     body: formData
                 });
             } else {
                 // Regular JSON request
-                // For legacy compat, map 'input_data' if it exists
-                const requestBody = { ...inputData };
-
-                response = await fetch(`http://localhost:8000/tools/${slug}/execute`, {
+                response = await fetch(`${apiBase}/tools/${slug}/execute`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(requestBody)
+                    body: JSON.stringify(inputData)
                 });
             }
 
@@ -168,21 +192,44 @@ export default function ToolClient({ slug }: ToolClientProps) {
                 <div className="bg-slate-900/50 p-8 rounded-xl border border-slate-800 mb-8">
                     {/* Dynamic Inputs */}
                     {(() => {
-                        let inputs = [];
-                        // 1. Try to parse inputs from content_json
-                        try {
-                            const content = typeof tool.content_json === 'string' ? JSON.parse(tool.content_json) : tool.content_json;
-                            if (content?.inputs) {
-                                inputs = content.inputs;
-                            }
-                        } catch (e) { }
+                        let inputs: any[] = [];
 
-                        // 2. Fallback to legacy input_type if no dynamic inputs
+                        // 1. Try input_schema (Priority - AI Generated Multi-Input)
+                        if (tool.input_schema) {
+                            try {
+                                const schema = JSON.parse(tool.input_schema);
+                                if (Array.isArray(schema)) {
+                                    inputs = schema.map(f => ({
+                                        name: f.name,
+                                        label: f.label || f.name,
+                                        type: f.type,
+                                        placeholder: f.placeholder || f.description,
+                                        required: f.required,
+                                        options: f.options, // for select
+                                        defaultValue: f.default
+                                    }));
+                                }
+                            } catch (e) { }
+                        }
+
+                        // 2. Try content_json (Workflow Tools)
+                        if (inputs.length === 0) {
+                            try {
+                                const content = typeof tool.content_json === 'string' ? JSON.parse(tool.content_json) : tool.content_json;
+                                if (content?.inputs) {
+                                    inputs = content.inputs;
+                                }
+                            } catch (e) { }
+                        }
+
+                        // 3. Fallback to legacy input_type
                         if (inputs.length === 0) {
                             if (tool.input_type === 'text') {
                                 inputs.push({ name: 'input_data', label: 'Input Text', type: 'textarea', placeholder: 'Enter text here...' });
                             } else if (tool.input_type === 'file') {
                                 inputs.push({ name: 'file', label: 'Upload File', type: 'file' });
+                            } else if (tool.input_type === 'files') {
+                                inputs.push({ name: 'files', label: 'Upload Files', type: 'file', multiple: true });
                             }
 
                             // Legacy extras

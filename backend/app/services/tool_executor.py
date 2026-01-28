@@ -13,6 +13,7 @@ import random
 import io
 import pypdf
 import inspect
+import sys
 
 def execute_tool(tool_code: str, **kwargs) -> Dict[str, Any]:
     """
@@ -20,10 +21,67 @@ def execute_tool(tool_code: str, **kwargs) -> Dict[str, Any]:
     Returns the tool's output.
     """
     try:
+        if 'PyPDF2' not in sys.modules:
+            # Create a fake module for PyPDF2 if it's not installed, pointing to pypdf
+            # This is safer than just relying on namespace injection
+            import types
+            shim_module = types.ModuleType('PyPDF2')
+            shim_module.PdfFileReader = pypdf.PdfReader
+            shim_module.PdfFileWriter = pypdf.PdfWriter
+            
+            # Copy other pypdf attributes to shim
+            for attr in dir(pypdf):
+                if not attr.startswith('_'):
+                    setattr(shim_module, attr, getattr(pypdf, attr))
+            
+            sys.modules['PyPDF2'] = shim_module
+
+        # Monkeypatch PIL ImageFont.getsize if missing (removed in Pillow 10)
+        try:
+            from PIL import ImageFont
+            if not hasattr(ImageFont.FreeTypeFont, 'getsize'):
+                def getsize_shim(self, text, *args, **kwargs):
+                    left, top, right, bottom = self.getbbox(text, *args, **kwargs)
+                    return (right - left, bottom - top)
+                ImageFont.FreeTypeFont.getsize = getsize_shim
+                ImageFont.ImageFont.getsize = getsize_shim # Also base class just in case
+        except ImportError:
+            pass
+
+        # Monkeypatch PIL Image.open to handle bytes automatically
+        try:
+            from PIL import Image
+            if not hasattr(Image, '_original_open'):
+                Image._original_open = Image.open
+                def safe_open(fp, mode='r', formats=None):
+                    if isinstance(fp, bytes):
+                        fp = io.BytesIO(fp)
+                    return Image._original_open(fp, mode, formats)
+                Image.open = safe_open
+        except ImportError:
+            pass
+
+        # Monkeypatch pypdf.PdfReader to handle bytes automatically
+        # This also covers the PyPDF2 shim since it points to this class
+        if not hasattr(pypdf.PdfReader, '_original_init'):
+            pypdf.PdfReader._original_init = pypdf.PdfReader.__init__
+            def safe_pdf_init(self, stream, *args, **kwargs):
+                if isinstance(stream, bytes):
+                    stream = io.BytesIO(stream)
+                pypdf.PdfReader._original_init(self, stream, *args, **kwargs)
+            pypdf.PdfReader.__init__ = safe_pdf_init
+
+        # Custom import to force using our shims if needed
+        original_import = __builtins__['__import__']
+        def custom_import(name, *args, **kwargs):
+            if name == 'PyPDF2':
+                 return sys.modules['PyPDF2']
+            return original_import(name, *args, **kwargs)
+
         # Create a namespace with safe built-ins and modules
         namespace = {
             '__builtins__': {
-                '__import__': __import__,  # Enable dynamic imports
+                '__import__': custom_import,  # Intercept imports
                 'len': len,
                 'str': str,
                 'int': int,
@@ -79,13 +137,12 @@ def execute_tool(tool_code: str, **kwargs) -> Dict[str, Any]:
             're': re,
             'random': random,
             'io': io,
-            'PyPDF2': pypdf,
+            'PyPDF2': sys.modules.get('PyPDF2'), # Enhanced Shim
             'pypdf': pypdf,
         }
         
         # Execute the tool code
         # Capture stdout in case the tool prints instead of returning
-        import sys
         from contextlib import redirect_stdout
         
         f = io.StringIO()
@@ -127,10 +184,14 @@ def execute_tool(tool_code: str, **kwargs) -> Dict[str, Any]:
             
             # prioritized inputs from system
             primary_input = kwargs.get('input_file') or kwargs.get('input_data')
-            
             for i, param in enumerate(params):
                 name = param.name
                 
+                # 0. Special case for multi-input signature execute(inputs: dict)
+                if name == 'inputs' and len(params) == 1 and name not in kwargs:
+                    func_args[name] = kwargs
+                    continue
+
                 # 1. Check exact match
                 if name in kwargs:
                     func_args[name] = kwargs[name]

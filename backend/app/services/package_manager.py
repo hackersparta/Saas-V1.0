@@ -7,6 +7,20 @@ import importlib.util
 
 logger = logging.getLogger("uvicorn")
 
+# Common mapping for packages where import name != pip package name
+PACKAGE_MAPPING = {
+    'PIL': 'pillow',
+    'cv2': 'opencv-python',
+    'PyPDF2': 'PyPDF2',
+    'pypdf': 'pypdf',
+    'fitz': 'pymupdf',
+    'bs4': 'beautifulsoup4',
+    'sklearn': 'scikit-learn',
+    'skimage': 'scikit-image',
+    'yaml': 'pyyaml',
+    'google': 'google-cloud-aiplatform',  # Heuristic
+}
+
 def get_required_packages(code: str) -> set[str]:
     """Parse Python code to find imported modules."""
     try:
@@ -18,13 +32,13 @@ def get_required_packages(code: str) -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for name in node.names:
-                imports.add(name.name.split('.')[0])
+                module_name = name.name.split('.')[0]
+                imports.add(PACKAGE_MAPPING.get(module_name, module_name))
         elif isinstance(node, ast.ImportFrom):
             if node.module:
-                imports.add(node.module.split('.')[0])
+                module_name = node.module.split('.')[0]
+                imports.add(PACKAGE_MAPPING.get(module_name, module_name))
     
-    # Filter out standard library modules
-    # This is a heuristic, better to check if it's importable
     return imports
 
 def is_standard_module(module_name: str) -> bool:
@@ -48,16 +62,20 @@ def install_missing_packages(code: str):
     for package in required:
         try:
             # Check if already installed/importable
-            if importlib.util.find_spec(package) is not None:
+            # Note: find_spec needs the module name, not the pip name
+            # So we check both or just try to install
+            
+            logger.info(f"Checking package: {package}")
+            
+            # Simple check via pip show (safer than importlib if we only have pip names)
+            result = subprocess.run([sys.executable, "-m", "pip", "show", package], capture_output=True)
+            if result.returncode == 0:
                 continue
                 
             logger.info(f"Installing missing package: {package}")
             subprocess.check_call([sys.executable, "-m", "pip", "install", package])
             
-        except subprocess.CalledProcessError as e:
-            logger.error(f"Failed to install {package}: {e}")
-            raise Exception(f"Failed to install package {package}")
         except Exception as e:
-            # Some standard libs might fail find_spec or other edge cases
-            # We ignore and let the code fail at runtime if it's truly missing
-            logger.warning(f"Error checking/installing {package}: {e}")
+            # We log but DON'T raise on all errors to prevent blocking tool save
+            # if a package is just weird or already handled by system
+            logger.warning(f"Failed to verify/install {package}: {e}")

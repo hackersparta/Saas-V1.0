@@ -126,6 +126,12 @@ export default function AdminDashboard() {
                             ✨ AI Workflow Generator
                         </Button>
                         <Button
+                            className="h-20 text-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                            onClick={() => router.push('/admin/ai-tool-generator')}
+                        >
+                            ⚡ AI Tool Generator
+                        </Button>
+                        <Button
                             className="h-20 text-lg bg-purple-600 hover:bg-purple-700"
                             onClick={() => router.push('/admin/tools')}
                         >

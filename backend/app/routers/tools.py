@@ -25,6 +25,7 @@ class ToolResponse(BaseModel):
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
     seo_keywords: Optional[str] = None
+    input_schema: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -123,20 +124,55 @@ async def execute_tool_endpoint(
 @router.post("/{slug}/execute-file")
 async def execute_tool_file_endpoint(
     slug: str,
-    file: UploadFile = File(...),
+    request: Request,
     db: Session = Depends(get_db)
 ):
-    """Execute a tool with file input"""
+    """Execute a tool with multi-part form data (files and fields)"""
     tool = db.query(FreeTool).filter(FreeTool.slug == slug).first()
     if not tool:
         raise HTTPException(status_code=404, detail="Tool not found")
     
-    # Read file content
-    content = await file.read()
+    # Parse form data
+    form = await request.form()
+    kwargs = {}
     
-    # Execute tool with file content
-    # We pass raw bytes as 'input_file' as argument to tool function
-    result = execute_tool(tool.python_code, input_file=content, filename=file.filename)
+    import logging
+    logger = logging.getLogger("uvicorn")
+    
+    for key, value in form.items():
+        # Using hasattr(value, "filename") is more robust than isinstance check
+        if hasattr(value, "filename") and hasattr(value, "read"):
+            try:
+                content = await value.read()
+                kwargs[key] = content
+                kwargs[f"{key}_filename"] = value.filename
+                logger.debug(f"Processed file field '{key}': {value.filename}")
+                
+                # Map the primary 'file' to 'input_file' for tool_executor compatibility
+                if key == 'file':
+                    kwargs['input_file'] = content
+                    kwargs['filename'] = value.filename
+            except Exception as e:
+                logger.error(f"Error reading file field '{key}': {e}")
+        else:
+            # Handle string fields (like 'opacity', 'width', etc)
+            # FormData sends everything as strings. We must attempt to parse numbers.
+            val = value
+            if isinstance(val, str):
+                if val.isdigit():
+                    val = int(val)
+                else:
+                    try:
+                        # Try float if it matches a numeric pattern
+                        if '.' in val and val.replace('.', '', 1).isdigit():
+                            val = float(val)
+                    except ValueError:
+                        pass
+            kwargs[key] = val
+
+    # Execute tool
+    # logger.info(f"Executing tool '{slug}' with kwargs types: {[ (k, type(v).__name__) for k, v in kwargs.items() ]}")
+    result = execute_tool(tool.python_code, **kwargs)
     
     # Increment usage count
     tool.usage_count += 1

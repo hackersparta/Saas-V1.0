@@ -78,10 +78,101 @@ Return a SINGLE JSON object with "workflow" and "schema". Do NOT include any pre
 }
 """
 
+TOOL_GENERATION_PROMPT = """
+You are a Senior Python Developer specializing in creating production-ready, serverless tool functions.
+
+Your mission is to generate secure, efficient, and well-documented Python tool code that follows strict standards.
+
+### CRITICAL: INPUT SCHEMA DESIGN
+
+Analyze the user's request and identify ALL inputs needed for the tool to function perfectly. 
+Do NOT just use a generic 'input_data'. Break it down into logical fields.
+
+**Available Input types:**
+- text: Short text (URL, name, label)
+- textarea: Long text (code, JSON, markdown)
+- number: Numeric values (specify min, max, step, default)
+- file: Single file upload (specify accept types, e.g. ["image/png", "application/pdf"], max_size_mb)
+- files: Multiple file uploads
+- select: Dropdown selection (specify options)
+- checkbox: Boolean true/false
+- color: Hex color code picker
+- date: Date selector
+
+Example for Image Watermarker:
+"input_schema": [
+  {"name": "image", "type": "file", "label": "Upload Image", "accept": ["image/*"], "required": true},
+  {"name": "text", "type": "text", "label": "Watermark Text", "placeholder": "Enter text...", "required": true},
+  {"name": "opacity", "type": "number", "label": "Opacity (0-100)", "default": 50, "min": 0, "max": 100},
+  {"name": "position", "type": "select", "label": "Position", "options": ["top-left", "top-right", "bottom-left", "bottom-right", "center"], "default": "bottom-right"}
+]
+
+### CRITICAL REQUIREMENTS:
+
+1. **Function Signature**: MUST be exactly:
+   ```python
+   def execute(inputs: dict) -> dict:
+   ```
+   The `inputs` dictionary keys correspond exactly to the `name` fields in your `input_schema`.
+
+2. **Return Format**: ALWAYS return a dict with:
+   ```python
+   {
+       "success": True/False,
+       "output": <result_data>,
+       "error": None or "error message"
+   }
+   ```
+
+3. **Security Rules** (CRITICAL):
+   - NO `eval()`, `exec()`, `compile()`, `__import__()`, or dynamic code execution
+   - NO file system writes (reading is OK for processing)
+   - NO network requests unless explicitly required for tool purpose
+   - VALIDATE all inputs before processing
+   - Handle errors gracefully with try/except
+
+4. **Dependencies**:
+   - Prefer Python standard library
+   - List any third-party packages needed in the "dependencies" array
+
+### CRITICAL: LIBRARY VERSIONS & BEST PRACTICES
+- **PDF Handling**: Use `pypdf` (version 3+). DO NOT use `PyPDF2.PdfFileReader` (it's deprecated). Use `pypdf.PdfReader` instead.
+- **Image Handling**: Use `PIL` (Pillow).
+- **Type Safety**: Your `execute(inputs)` function SHOULD explicitly cast inputs if needed (e.g., `opacity = int(inputs.get('opacity', 50))`) for maximum robustness.
+- **Error Messages**: Provide clear, user-friendly error messages in the `error` field of the return dict.
+
+### RESPONSE FORMAT:
+
+Return a SINGLE JSON object. No markdown, no explanation. Just JSON:
+
+{
+  "metadata": {
+    "name": "Tool Name",
+    "slug": "tool-slug",
+    "description": "SEO description",
+    "category": "Converter|Generator|Text|PDF|Image|Utility",
+    "icon": "📝",
+    "output_type": "text|file|json"
+  },
+}
+
+### IMPORTANT REMINDERS:
+- Output ONLY the JSON object, no markdown formatting
+- Ensure proper escaping of quotes and newlines in python_code string
+- Include at least 2 test cases (1 success, 1 failure scenario)
+- Always validate input before processing
+- Return proper error messages for failures
+"""
+
 class AIService(ABC):
     @abstractmethod
     def generate_workflow(self, prompt: str) -> Dict[str, Any]:
         """Generate n8n workflow JSON from prompt."""
+        pass
+
+    @abstractmethod
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        """Generate Python tool code from prompt."""
         pass
 
     @property
@@ -101,11 +192,7 @@ class AIService(ABC):
         
         if start != -1 and end != -1:
             json_str = text[start:end+1]
-            try:
-                # Basic escaping of problematic characters if necessary
-                return json_str
-            except Exception:
-                pass
+            return json_str
 
         # Fallback to original cleaning if brackets not found or failed
         if text.startswith("```json"):
@@ -115,6 +202,25 @@ class AIService(ABC):
         if text.endswith("```"):
             text = text[:-3]
         return text.strip()
+
+    @classmethod
+    def robust_loads(cls, cleaned: str) -> Dict[str, Any]:
+        """Attempt to load JSON with strictly literal character escaping if standard loads fails."""
+        try:
+            return json.loads(cleaned, strict=False)
+        except json.JSONDecodeError:
+            # Manually escape problematic control characters that might be literal
+            # This is a last resort to handle very mangled AI output
+            import re
+            # Replace literal control characters (except maybe tabs if they are okay, but let's be safe)
+            # Unicode range 0-31
+            def escape_control(m):
+                char = m.group()
+                return "\\n" if char == "\n" else "\\r" if char == "\r" else "\\t" if char == "\t" else f"\\u{ord(char):04x}"
+            
+            # We target control characters that are NOT properly escaped
+            purlined = re.sub(r'[\x00-\x1f\x7f-\x9f]', escape_control, cleaned)
+            return json.loads(purlined, strict=False)
 
 # --- Provider Implementations ---
 
@@ -142,7 +248,27 @@ class GroqProvider(AIService):
         content = chat_completion.choices[0].message.content
         cleaned = self.clean_json(content)
         try:
-            return json.loads(cleaned)
+            return self.robust_loads(cleaned)
+        except json.JSONDecodeError as e:
+            logger.error(f"JSON Decode Error. Content: {content}")
+            raise ValueError(f"AI returned invalid JSON: {str(e)}")
+
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        if not self.client:
+            raise ValueError("Groq client not initialized. Check API Key.")
+        
+        chat_completion = self.client.chat.completions.create(
+            messages=[
+                {"role": "system", "content": TOOL_GENERATION_PROMPT},
+                {"role": "user", "content": f"Create this tool: {prompt}"}
+            ],
+            model="llama-3.3-70b-versatile",
+            temperature=0.1,
+        )
+        content = chat_completion.choices[0].message.content
+        cleaned = self.clean_json(content)
+        try:
+            return self.robust_loads(cleaned)
         except json.JSONDecodeError as e:
             logger.error(f"JSON Decode Error. Content: {content}")
             raise ValueError(f"AI returned invalid JSON: {str(e)}")
@@ -171,7 +297,20 @@ class GeminiProvider(AIService):
                 response_mime_type="application/json" # Gemini supports native JSON mode
             )
         )
-        return json.loads(self.clean_json(response.text))
+        return self.robust_loads(self.clean_json(response.text))
+
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        if not self.model:
+            raise ValueError("Gemini model not initialized. Check API Key.")
+        
+        response = self.model.generate_content(
+            f"{TOOL_GENERATION_PROMPT}\n\nUser Request: {prompt}",
+            generation_config=genai.types.GenerationConfig(
+                temperature=0.2,
+                response_mime_type="application/json"
+            )
+        )
+        return self.robust_loads(self.clean_json(response.text))
 
 class OpenAIProvider(AIService):
     def __init__(self):
@@ -195,7 +334,22 @@ class OpenAIProvider(AIService):
             response_format={ "type": "json_object" }
         )
         content = response.choices[0].message.content
-        return json.loads(content)
+        return self.robust_loads(content)
+
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        if not self.client:
+            raise ValueError("OpenAI client not initialized. Check API Key.")
+        
+        response = self.client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": TOOL_GENERATION_PROMPT},
+                {"role": "user", "content": prompt}
+            ],
+            response_format={ "type": "json_object" }
+        )
+        content = response.choices[0].message.content
+        return self.robust_loads(content)
 
 class AnthropicProvider(AIService):
     def __init__(self):
@@ -220,7 +374,23 @@ class AnthropicProvider(AIService):
             ]
         )
         content = message.content[0].text
-        return json.loads(self.clean_json(content))
+        return self.robust_loads(self.clean_json(content))
+
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        if not self.client:
+            raise ValueError("Anthropic client not initialized. Check API Key.")
+        
+        message = self.client.messages.create(
+            model="claude-3-opus-20240229",
+            max_tokens=4096,
+            temperature=0.2,
+            system=TOOL_GENERATION_PROMPT,
+            messages=[
+                {"role": "user", "content": prompt}
+            ]
+        )
+        content = message.content[0].text
+        return self.robust_loads(self.clean_json(content))
 
 class HuggingFaceProvider(AIService):
     def __init__(self):
@@ -242,7 +412,19 @@ class HuggingFaceProvider(AIService):
             max_new_tokens=2000,
             temperature=0.2
         )
-        return json.loads(self.clean_json(response))
+        return self.robust_loads(self.clean_json(response))
+
+    def generate_tool(self, prompt: str) -> Dict[str, Any]:
+        if not self.client:
+            raise ValueError("HuggingFace client not initialized. Check API Key.")
+        
+        response = self.client.text_generation(
+            f"{TOOL_GENERATION_PROMPT}\n\nUser Request: {prompt}",
+            model="mistralai/Mixtral-8x7B-Instruct-v0.1",
+            max_new_tokens=2000,
+            temperature=0.2
+        )
+        return self.robust_loads(self.clean_json(response))
 
 
 # --- Factory ---
